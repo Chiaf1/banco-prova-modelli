@@ -44,6 +44,14 @@ Nessuna esecuzione.
 
 Esecuzioni non confrontabili con quelle sopra.
 
+### temperature 0, max_tokens 32768, reasoning_effort medium; 1 esercizio (04-conta-parole); prompt v2 (chiave d1d840c635e09eb7)
+
+#### Modelli locali
+
+| Modello | Data | Superati | Codice | Non codice | tok/s medi | Primo token medio (s) | Tempo medio (s) | Token uscita medi | Wh totali | Wh medi | Riposo (W) | Prompt tok/s (token) | Ragiona | Troncati | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| inkling2mini | 2026-12-21T17-20-53 | 1/1 | 1/1 | – | 22,0 | 5,43 | 28,2 | 502 | 0,370 | 0,3696 | 6,4 | 57 (4587) | sì | 0 | La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias. |
+
 ### temperature 0, max_tokens 32768, reasoning_effort medium; 2 esercizi (04-conta-parole … 07-numeri-romani); prompt v2 (chiave 9438a20e921b9e52)
 
 #### Modelli via API

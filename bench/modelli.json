@@ -46,8 +46,8 @@
       "url": "http://localhost:8080/v1",
       "id": "inkling2mini",
       "contesto": 16384,
-      "avvio": "llama serve -m ~/models/inkling2mini/Inkling-2-Mini-IQ4_NL.gguf -ngl 99 --n-cpu-moe 22 -c 16384 -fa on -ub 256 --no-op-offload -np 1 --jinja --port 8080",
-      "note": "La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content."
+      "avvio": "llama-server -m ~/models/inkling2mini/Inkling-2-Mini-IQ4_NL.gguf --alias inkling2mini -ngl 99 --n-cpu-moe 22 -c 16384 -fa on -ub 256 --no-op-offload -np 1 --jinja --port 8080",
+      "note": "La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias."
     },
     "gemini-3.5-flash-lite": {
       "tipo": "api",
