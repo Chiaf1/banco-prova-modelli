@@ -50,7 +50,26 @@ Esecuzioni non confrontabili con quelle sopra.
 
 | Modello | Data | Superati | Codice | Non codice | tok/s medi | Primo token medio (s) | Tempo medio (s) | Token uscita medi | Wh totali | Wh medi | Riposo (W) | Prompt tok/s (token) | Ragiona | Troncati | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| inkling2mini | 2026-12-21T17-20-53 | 1/1 | 1/1 | – | 22,0 | 5,43 | 28,2 | 502 | 0,370 | 0,3696 | 6,4 | 57 (4587) | sì | 0 | La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias. |
+| inkling2mini | 2026-12-21T17-40-34 | 1/1 | 1/1 | – | 21,8 | 0,40 | 23,4 | 502 | 0,324 | 0,3243 | 35,1 | 64 (4587) | sì | 0 | giro 3 di 3: tutti i giri in "Ripetizioni"; La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias. |
+| strata-inkling2mini | 2026-12-21T17-34-54 | 1/1 | 1/1 | – | 24,4 | 4,49 | 25,1 | 502 | 0,748 | 0,7480 | 33,4 | 90 (4586) | sì | 0 | giro 3 di 3: tutti i giri in "Ripetizioni"; Strata 0.2.36, motore strata-inkling 0.1.83 (cuda13). Stesso file di inkling2mini; Strata lo tratta come build personalizzata con le impostazioni di SQ-20, drafting DFlash 2 automatico. Senza chiave con --access local. Spegnere con strata launch --stop. |
+
+#### Ripetizioni
+
+##### inkling2mini: 3 giri (2026-12-21T17-36-51 … 2026-12-21T17-40-34)
+
+Superati per giro: 1/1, 1/1, 1/1.
+
+| Esercizio | Superati | Troncati | Token uscita: media (min–max) | Tempo (s): media (min–max) |
+|---|---|---|---|---|
+| 04-conta-parole | 3/3 | 0 | 502 (502–502) | 25,0 (23,2–28,3) |
+
+##### strata-inkling2mini: 3 giri (2026-12-21T17-31-43 … 2026-12-21T17-34-54)
+
+Superati per giro: 1/1, 1/1, 1/1.
+
+| Esercizio | Superati | Troncati | Token uscita: media (min–max) | Tempo (s): media (min–max) |
+|---|---|---|---|---|
+| 04-conta-parole | 3/3 | 0 | 491 (469–502) | 24,7 (23,7–25,2) |
 
 ### temperature 0, max_tokens 32768, reasoning_effort medium; 2 esercizi (04-conta-parole … 07-numeri-romani); prompt v2 (chiave 9438a20e921b9e52)
 
