@@ -8,7 +8,8 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "bench": "node --env-file-if-exists=.env bench/banco.ts",
     "bench:verifica": "node bench/verifica.ts",
-    "bench:riepilogo": "node bench/riepilogo.ts"
+    "bench:riepilogo": "node bench/riepilogo.ts",
+    "modelli": "node scripts/modelli.ts"
   },
   "engines": {
     "node": ">=23.6"
