@@ -55,6 +55,17 @@ Lettura dei numeri (deduzioni, non misure):
 - La scelta CPU/GPU per gli esperti freddi pesa sull'uscita, non sulla lettura (S1).
 - Su llama.cpp la lettura quasi raddoppia a ogni raddoppio di `-ub` (116 → 225 → 344): con l'op offload gli esperti in RAM si copiano in GPU una volta per micro-batch, e più token per copia vuol dire meno copie. L'uscita non cambia.
 
+#### Ultimi parametri su llama-server (stessa misura, partenza da L3)
+
+| Prova | Cambio (uno solo) | Lettura, token/s | Uscita, token/s | VRAM processo / totale dopo | Riposo prima |
+|---|---|---|---|---|---|
+| P1 | `-c 32768` | 348,1 | 22,2 | 5946 / 6578 MiB | 2,6 W |
+| P2 | `-ub 2048` | 471,4 | 21,9 | 6388 / 7033 MiB | 28,6 W (GPU non ancora a riposo dopo P1) |
+| P3 | `--moe-cache-mib 512` | 455,8 (−3,3%) | 15,4 | 6896 / 7543 MiB | 6,6 W |
+| P4 | P2 ripetuta 3 volte | 468,1 / 473,2 / 471,6 | 21,9 / 22,3 / 22,3 | 6388 / 7024-7054 MiB | 3,9-8,1 W |
+
+P3 scartata: l'uscita cala (su 400 token; con risposte più lunghe non provato). Configurazione finale in `bench/modelli.json` (`inkling2mini`): `-ngl 99 --n-cpu-moe 22 -c 32768 -fa on -ub 2048 -np 1`, circa 1,1 GB di VRAM liberi con il desktop acceso.
+
 Il 34 W a riposo non resta senza processi: spento Strata, `nvidia-smi` dà 18,4 W (P5) dopo 2 s, 8,0 W (P8) dopo 22 s, 5,1 W dopo 82 s, con nessun processo di calcolo. Nelle misure delle 17:33-17:40 c'era sempre un motore caricato.
 
 La generazione di un solo esercizio (22 token/s su llama.cpp, 24 su Strata) non si confronta con i 19,0 token/s di novembre: quella era la media di 10 esercizi, questa è un esercizio solo.
@@ -67,6 +78,6 @@ La generazione di un solo esercizio (22 token/s su llama.cpp, 24 su Strata) non 
 | gemma4:e4b | Ollama | 6,6 GB | non misurato | |
 | qwen3:8b | Ollama | 5,2 GB (5,3 GB caricato) | 100% GPU | contesto 4096 |
 | qwen3.5:9b | Ollama | 6,6 GB (6,2 GB caricato) | 17% CPU / 83% GPU | contesto 4096 |
-| Inkling 2 Mini IQ4_NL | llama.cpp | 17,6 GB | esperti di 22 layer su 24 in RAM | comando in [inkling-llamacpp.md](inkling-llamacpp.md), circa 19 token/s |
+| Inkling 2 Mini IQ4_NL | llama.cpp | 17,6 GB | esperti di 22 layer su 24 in RAM | comando in `bench/modelli.json`; dal 21 dicembre lettura circa 470 token/s, uscita circa 22 |
 
 La colonna GPU/CPU per Ollama viene da `ollama ps`, con il contesto predefinito di Ollama (4096). Con un contesto più grande la parte in CPU cresce: nel banco il contesto va fissato e scritto nei risultati.

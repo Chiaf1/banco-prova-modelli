@@ -45,9 +45,9 @@
       "tipo": "llamacpp",
       "url": "http://localhost:8080/v1",
       "id": "inkling2mini",
-      "contesto": 16384,
-      "avvio": "llama-server -m ~/models/inkling2mini/Inkling-2-Mini-IQ4_NL.gguf --alias inkling2mini -ngl 99 --n-cpu-moe 22 -c 16384 -fa on -ub 256 --no-op-offload -np 1 --jinja --port 8080",
-      "note": "La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias."
+      "contesto": 32768,
+      "avvio": "llama-server -m ~/models/inkling2mini/Inkling-2-Mini-IQ4_NL.gguf --alias inkling2mini -ngl 99 --n-cpu-moe 22 -c 32768 -fa on -ub 2048 -np 1 --jinja --port 8080",
+      "note": "La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias. Dal 2026-12-21 sera: -c 32768 -ub 2048 e op offload acceso (prima -c 16384 -ub 256 --no-op-offload): lettura del prompt lungo da 64 a circa 470 token/s, uscita uguale, VRAM circa 7,0 GB su 8 (note/hardware.md). Le misure precedenti non sono alla pari."
     },
     "strata-inkling2mini": {
       "tipo": "llamacpp",
@@ -61,17 +61,17 @@
       "tipo": "llamacpp",
       "url": "http://localhost:8080/v1",
       "id": "qwen4-35b-a3b",
-      "contesto": 16384,
-      "avvio": "llama-server -m ~/models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --alias qwen4-35b-a3b -ngl 99 --n-cpu-moe 41 -c 16384 -fa on -np 1 --jinja --port 8080",
-      "note": "Unsloth UD-IQ4_XS, due pezzi (il secondo è la tabella PLE/engram, llama.cpp lo apre da solo). Parametri di partenza, da misurare: tutti gli esperti in RAM, poi --n-cpu-moe più basso finché la VRAM regge. Niente -ub 256 né --no-op-offload (servivano a Inkling). Vedi note/qwen4-prova.md."
+      "contesto": 32768,
+      "avvio": "llama-server -m ~/models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --alias qwen4-35b-a3b -ngl 99 --n-cpu-moe 41 -c 32768 -fa on -ub 1024 -np 1 --jinja --port 8080",
+      "note": "Unsloth UD-IQ4_XS, due pezzi (il secondo è la tabella PLE/engram, llama.cpp lo apre da solo). Parametri di partenza, non provati su Qwen4: tutti gli esperti in RAM, poi --n-cpu-moe più basso finché la VRAM regge; -c 32768 e -ub 1024 vengono dalle prove su Inkling (-ub 2048 lì regge, qui da provare dopo). Vedi note/qwen4-prova.md."
     },
     "strata-qwen4-35b-a3b": {
       "tipo": "llamacpp",
       "url": "http://localhost:8081/v1",
       "id": "qwen4-35b-a3b",
-      "contesto": 16384,
-      "avvio": "strata launch --model-path ~/models/qwen4-35b-a3b --family qwen4-35b-a3b --model UD-IQ4_XS --context 16k --vision off --access local --port 8081 --yes --no-tui",
-      "note": "Strata 0.2.36, stesso file di qwen4-35b-a3b. MTP acceso: Strata scarica a parte il livello di bozza (1,7 GB, da --plan). Strata accetta qualunque nome di modello nella chiamata: l'id vero si legge da /v1/models. Spegnere con strata launch --stop."
+      "contesto": 32768,
+      "avvio": "strata launch --model-path ~/models/qwen4-35b-a3b --family qwen4-35b-a3b --model UD-IQ4_XS --context 32k --vision off --access local --port 8081 --yes --no-tui",
+      "note": "Strata 0.2.36, stesso file di qwen4-35b-a3b. MTP acceso: Strata scarica a parte il livello di bozza (1,7 GB, da --plan). Strata accetta qualunque nome di modello nella chiamata: l'id vero si legge da /v1/models. Spegnere con strata launch --stop. Contesto 32k non provato su Qwen4."
     },
     "gemini-3.5-flash-lite": {
       "tipo": "api",

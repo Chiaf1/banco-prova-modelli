@@ -23,19 +23,19 @@ npm run modelli -- controlla                    # ora Qwen4 a posto
 
 ```sh
 llama-server -m ~/models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --alias qwen4-35b-a3b \
-  -ngl 99 --n-cpu-moe 41 -c 16384 -fa on -ub 1024 -np 1 --jinja --port 8080
+  -ngl 99 --n-cpu-moe 41 -c 32768 -fa on -ub 1024 -np 1 --jinja --port 8080
 # controllo del template (sotto), poi:
 npm run bench -- --model qwen4-35b-a3b --esercizi 1 --ripetizioni 3
 kill <pid>; pgrep -af llama; ss -ltn | grep 808     # niente deve restare acceso
 ```
 
-`-ub 1024` con l'op offload acceso: su Inkling la lettura del prompt lungo passa da 64 (`-ub 256 --no-op-offload`) a 116 (senza `--no-op-offload`), 225 (`-ub 512`) e 344 token/s (`-ub 1024`), l'uscita resta a 22 token/s e la VRAM cresce di circa 250 MiB in tutto ([hardware.md](hardware.md), diagnosi del 21 dicembre). **Misurato su Inkling, non provato su Qwen4.** Se all'avvio manca memoria per il compute buffer, `-ub 512`. Gli altri, da misurare: `-ngl 99 --n-cpu-moe 41` mette in RAM gli esperti di tutti i blocchi (40 più il blocco MTP `blk.40`, [Strata QWEN4_35B.md](https://github.com/Niko1221/Strata/blob/main/docs/QWEN4_35B.md), riga 36); poi si abbassa `--n-cpu-moe` di qualche blocco alla volta finché la VRAM regge, guardando nel log quale buffer non entra ([inkling-llamacpp.md](inkling-llamacpp.md), "Cosa riempie la VRAM"). Niente `--no-op-offload`: serviva a far stare Inkling in VRAM con la build b12607, e con b13578 non serve più (Inkling parte senza, con 5,3 GB di VRAM).
+`-c 32768` (serve agli agenti; non provato su Qwen4) e `-ub 1024` con l'op offload acceso. Su Inkling `-ub 2048` con `-c 32768` porta la lettura a circa 470 token/s con 1,1 GB di VRAM liberi: su Qwen4 si prova dopo, se la VRAM avanza. su Inkling la lettura del prompt lungo passa da 64 (`-ub 256 --no-op-offload`) a 116 (senza `--no-op-offload`), 225 (`-ub 512`) e 344 token/s (`-ub 1024`), l'uscita resta a 22 token/s e la VRAM cresce di circa 250 MiB in tutto ([hardware.md](hardware.md), diagnosi del 21 dicembre). **Misurato su Inkling, non provato su Qwen4.** Se all'avvio manca memoria per il compute buffer, `-ub 512`. Gli altri, da misurare: `-ngl 99 --n-cpu-moe 41` mette in RAM gli esperti di tutti i blocchi (40 più il blocco MTP `blk.40`, [Strata QWEN4_35B.md](https://github.com/Niko1221/Strata/blob/main/docs/QWEN4_35B.md), riga 36); poi si abbassa `--n-cpu-moe` di qualche blocco alla volta finché la VRAM regge, guardando nel log quale buffer non entra ([inkling-llamacpp.md](inkling-llamacpp.md), "Cosa riempie la VRAM"). Niente `--no-op-offload`: serviva a far stare Inkling in VRAM con la build b12607, e con b13578 non serve più (Inkling parte senza, con 5,3 GB di VRAM).
 
 **Strata** (porta 8081, solo dopo aver spento llama.cpp: il banco si ferma se l'altro risponde).
 
 ```sh
 strata launch --model-path ~/models/qwen4-35b-a3b --family qwen4-35b-a3b --model UD-IQ4_XS \
-  --context 16k --vision off --access local --port 8081 --plan       # quanto scarica: motore e livello MTP
+  --context 32k --vision off --access local --port 8081 --plan       # quanto scarica: motore e livello MTP
 strata launch ... (gli stessi flag) --yes --no-tui
 curl -s localhost:8081/v1/models                                    # id vero; Strata accetta qualunque nome
 npm run bench -- --model strata-qwen4-35b-a3b --esercizi 1 --ripetizioni 3

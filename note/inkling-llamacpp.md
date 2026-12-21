@@ -3,7 +3,9 @@
 Domenica 22 novembre 2026. File: `Inkling-2-Mini-IQ4_NL.gguf` (17,6 GB; 26B totali, 3B attivi, 128 esperti, 24 layer).
 llama.cpp build `b12607-1fdda89a4`, avviato con `llama serve`.
 
-## Comando definitivo
+## Comando definitivo (fino al 21 dicembre 2026)
+
+Dal 21 dicembre il comando è quello di `bench/modelli.json` (`-c 32768 -ub 2048`, op offload acceso): lettura del prompt circa 470 token/s invece di 64, misure in [hardware.md](hardware.md). Sotto, la storia di novembre.
 
 ```bash
 llama serve -m ~/models/inkling2mini/Inkling-2-Mini-IQ4_NL.gguf \
