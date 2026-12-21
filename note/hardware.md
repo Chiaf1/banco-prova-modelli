@@ -35,6 +35,28 @@ Dalla build 13578 `llama serve` fa da router: lancia in background `llama servic
 
 La lettura del prompt di llama.cpp cambia tra 56,8 e 64,3 con la GPU a riposo a 6 o a 34 W: probabilmente la scheda è rimasta a frequenze alte dopo Strata (ipotesi, non verificata). Per confrontare i motori conta la misura fatta nelle stesse condizioni.
 
+### Diagnosi della lettura del prompt, sera del 21 dicembre 2026 (Inkling IQ4_NL)
+
+Misura fuori dal banco (non entra nei `.jsonl`): lo stesso prompt lungo del banco (`testoLungo`, seme 42, 2800 parole, sessione nuova a ogni prova) con `max_tokens` 1 per la lettura, poi il prompt della mediana con `max_tokens` 400 per l'uscita, `temperature` 0. Sulla configurazione di partenza torna con il banco: Strata 89,5 token/s in lettura e 24,3 in uscita, contro 90,4 e 24,2 dei `.jsonl`. Un parametro per prova; GPU a riposo prima di ogni prova tra 6 e 10 W.
+
+| Prova | Motore e cambio (uno solo) | Riga del log su cui si basa | Lettura, token/s | Uscita, token/s | VRAM (processo / totale dopo) |
+|---|---|---|---|---|---|
+| S0 | Strata, come nel banco | `experts=93 GPU0 … / 2979 host`; motore lanciato con `--vram-experts-gb 0.42 --ram-experts-gb 12.57` | 89,5 | 24,3 | 4980 / 5579 MiB |
+| S1 | `STRATA_INK_EXACT=1` | `cold experts: … CPU lane 44.0 ms/token, copy into the card 203.8 ms/token -> computed on the CPU` | 90,0 | 5,9 | 4970 / 5569 MiB |
+| S2 | `--set chunk=2048` | `prefill chunk 512 (auto … --chunk N sets it)` | 102,7 | 24,2 | 6262 / 6861 MiB |
+| S3 | `--set vram-experts-gb=2.0` | `memory: … 2227 MiB free now` | 94,3 | 30,2 (373 token) | 6602 / 7201 MiB |
+| L0 | llama.cpp, `-ub 256 --no-op-offload` (banco, `.jsonl` 17:36-17:40) | | 64,3 | 21,9 | |
+| L1 | senza `--no-op-offload` | (b13578 a verbosità 3 non stampa i buffer CUDA: VRAM da `nvidia-smi`) | 116,0 | 21,9 | 5088 / 5727 MiB |
+| L2 | `-ub 512` | `prompt processing … 226.90 tokens per second` | 224,8 | 21,9 | 5170 / 5813 MiB |
+| L3 | `-ub 1024` | | 344,1 | 22,0 | 5338 / 5995 MiB |
+
+Lettura dei numeri (deduzioni, non misure):
+- Strata 0.2.36 con `strata-inkling` 0.1.83 tiene in VRAM solo 93 esperti su 3072 (0,42 GB), anche con 2,2 GB liberi, e mette gli altri 15,8 GB in RAM non bloccata (`not pinned (larger than 45% of the available RAM)`). Il motore di PolyStrata ne tiene circa 1000 su una scheda da 8 GB (`docs/models/inkling.md`: "998 of 3,072" sulla Quadro RTX 4000) e arriva a 419-447 in lettura solo con `--prompt-int8` (329-338 senza) su una RTX 2070 Super: è un altro motore, il confronto non è alla pari.
+- La scelta CPU/GPU per gli esperti freddi pesa sull'uscita, non sulla lettura (S1).
+- Su llama.cpp la lettura quasi raddoppia a ogni raddoppio di `-ub` (116 → 225 → 344): con l'op offload gli esperti in RAM si copiano in GPU una volta per micro-batch, e più token per copia vuol dire meno copie. L'uscita non cambia.
+
+Il 34 W a riposo non resta senza processi: spento Strata, `nvidia-smi` dà 18,4 W (P5) dopo 2 s, 8,0 W (P8) dopo 22 s, 5,1 W dopo 82 s, con nessun processo di calcolo. Nelle misure delle 17:33-17:40 c'era sempre un motore caricato.
+
 La generazione di un solo esercizio (22 token/s su llama.cpp, 24 su Strata) non si confronta con i 19,0 token/s di novembre: quella era la media di 10 esercizi, questa è un esercizio solo.
 
 ## Modelli

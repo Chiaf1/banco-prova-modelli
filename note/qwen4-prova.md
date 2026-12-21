@@ -23,13 +23,13 @@ npm run modelli -- controlla                    # ora Qwen4 a posto
 
 ```sh
 llama-server -m ~/models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --alias qwen4-35b-a3b \
-  -ngl 99 --n-cpu-moe 41 -c 16384 -fa on -np 1 --jinja --port 8080
+  -ngl 99 --n-cpu-moe 41 -c 16384 -fa on -ub 1024 -np 1 --jinja --port 8080
 # controllo del template (sotto), poi:
 npm run bench -- --model qwen4-35b-a3b --esercizi 1 --ripetizioni 3
 kill <pid>; pgrep -af llama; ss -ltn | grep 808     # niente deve restare acceso
 ```
 
-Parametri di partenza, da misurare: `-ngl 99 --n-cpu-moe 41` mette in RAM gli esperti di tutti i blocchi (40 più il blocco MTP `blk.40`, [Strata QWEN4_35B.md](https://github.com/Niko1221/Strata/blob/main/docs/QWEN4_35B.md), riga 36); poi si abbassa `--n-cpu-moe` di qualche blocco alla volta finché la VRAM regge, guardando nel log quale buffer non entra ([inkling-llamacpp.md](inkling-llamacpp.md), "Cosa riempie la VRAM"). Niente `-ub 256` né `--no-op-offload`: servivano a far stare Inkling in VRAM e rallentano la lettura del prompt ([piano evocazioni](https://github.com/Chiaf1/playbook-agenti/blob/main/piani/evocazioni.md), lavoro 1). Se all'avvio manca memoria per il compute buffer, prima `-ub 512`, poi le altre.
+`-ub 1024` con l'op offload acceso: su Inkling la lettura del prompt lungo passa da 64 (`-ub 256 --no-op-offload`) a 116 (senza `--no-op-offload`), 225 (`-ub 512`) e 344 token/s (`-ub 1024`), l'uscita resta a 22 token/s e la VRAM cresce di circa 250 MiB in tutto ([hardware.md](hardware.md), diagnosi del 21 dicembre). **Misurato su Inkling, non provato su Qwen4.** Se all'avvio manca memoria per il compute buffer, `-ub 512`. Gli altri, da misurare: `-ngl 99 --n-cpu-moe 41` mette in RAM gli esperti di tutti i blocchi (40 più il blocco MTP `blk.40`, [Strata QWEN4_35B.md](https://github.com/Niko1221/Strata/blob/main/docs/QWEN4_35B.md), riga 36); poi si abbassa `--n-cpu-moe` di qualche blocco alla volta finché la VRAM regge, guardando nel log quale buffer non entra ([inkling-llamacpp.md](inkling-llamacpp.md), "Cosa riempie la VRAM"). Niente `--no-op-offload`: serviva a far stare Inkling in VRAM con la build b12607, e con b13578 non serve più (Inkling parte senza, con 5,3 GB di VRAM).
 
 **Strata** (porta 8081, solo dopo aver spento llama.cpp: il banco si ferma se l'altro risponde).
 
@@ -42,7 +42,9 @@ npm run bench -- --model strata-qwen4-35b-a3b --esercizi 1 --ripetizioni 3
 strata launch --stop; pgrep -af -i strata; ss -ltn | grep 808
 ```
 
-Fonti: flag in [TERMINAL_LAUNCH.md](https://github.com/Niko1221/Strata/blob/main/docs/TERMINAL_LAUNCH.md); `--family` insieme a `--model-path` in QWEN4_35B.md, riga 242. Il `--plan` senza file, il 21 dicembre, dice: 32,0 GB di modello più **1,7 GB di livello MTP** scaricato a parte. MTP è acceso per scelta; il file del modello resta lo stesso dei due motori, l'MTP è in più solo su Strata. Se il download del motore o dell'MTP supera 2 GB, ci si ferma. Con `--mtp off` niente download in più e confronto più pulito, ma uno Strata che non si userebbe così.
+Su Inkling il motore di Strata parte con `--vram-experts-gb 0.42` e `--chunk 512` (riga `engine started` in `~/.local/state/strata/launch/*.engine.log`): `--set chunk=2048` ha portato la lettura da 89,5 a 102,7 token/s, `--set vram-experts-gb=2.0` l'uscita da 24,3 a 30,2. **Misurato su Inkling, non provato su Qwen4**, che usa un altro motore: prima si legge la riga `engine started` e quanti esperti stanno in VRAM, poi si prova un parametro alla volta.
+
+Fonti: flag in [TERMINAL_LAUNCH.md](https://github.com/Niko1221/Strata/blob/main/docs/TERMINAL_LAUNCH.md); `--family` insieme a `--model-path` in QWEN4_35B.md, riga 242. Il `--plan` senza file, il 21 dicembre, dice: 32,0 GB di modello più **1,7 GB di livello MTP** scaricato a parte. Da dove arriva (QWEN4_35B.md, riga 242, letta il 21 dicembre): sono i 31 tensori `mtp.*` in BF16 (1 717 249 536 byte) presi con richieste HTTP a intervalli dal repo ufficiale `Qwen/Qwen4-35B-A3B` (`terminal/tools/mtp_fetch.py`). Come Strata lo controlla: la stessa riga dice che Strata fissa le revisioni (Unsloth `252c8a4e`, e accetta `85a51187`); un controllo SHA256 dei 1,7 GB non è scritto lì, quindi **non verificato**: dopo il download si guarda nel log se Strata lo dichiara. Gli shard del nostro lock (commit `3260a77d`) hanno gli stessi SHA256 di quelli di `252c8a4e` (API di Hugging Face, 21 dicembre): Strata non dovrebbe riscaricarli (deduzione). MTP è acceso per scelta; il file del modello resta lo stesso dei due motori, l'MTP è in più solo su Strata. Se il download del motore o dell'MTP supera 2 GB, ci si ferma. Con `--mtp off` niente download in più e confronto più pulito, ma uno Strata che non si userebbe così.
 
 ## Prima di collegare un agente: il chat template
 
@@ -59,7 +61,7 @@ Non provato su Qwen4 (il modello non c'è). Visto su Strata con Inkling: `/props
 
 ## Confronto alla pari
 
-Il riposo della GPU cambia la misura: llama.cpp su Inkling ha letto a 56,8 token/s con la GPU a 6 W e a 64,3 subito dopo Strata, con la GPU a 34 W (ipotesi: frequenze rimaste alte). Guarda `riposo` nei `.jsonl` dei due motori; se è diverso, rifai il primo dei due.
+Il riposo della GPU cambia la misura: llama.cpp su Inkling ha letto a 56,8 token/s con la GPU a 6 W e a 64,3 subito dopo Strata, con la GPU a 34 W (ipotesi: frequenze rimaste alte). Guarda `riposo` nei `.jsonl` dei due motori; se è diverso, rifai il primo dei due. Il 34 W c'era con un motore caricato: senza processi la GPU torna sotto 10 W in circa 20 s ([hardware.md](hardware.md)), quindi tra un motore e l'altro basta aspettare che `nvidia-smi` dica P8.
 
 ## Se qualcosa si incastra
 
