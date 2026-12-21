@@ -63,6 +63,14 @@ Non provato su Qwen4 (il modello non c'è). Visto su Strata con Inkling: `/props
 
 Il riposo della GPU cambia la misura: llama.cpp su Inkling ha letto a 56,8 token/s con la GPU a 6 W e a 64,3 subito dopo Strata, con la GPU a 34 W (ipotesi: frequenze rimaste alte). Guarda `riposo` nei `.jsonl` dei due motori; se è diverso, rifai il primo dei due. Il 34 W c'era con un motore caricato: senza processi la GPU torna sotto 10 W in circa 20 s ([hardware.md](hardware.md)), quindi tra un motore e l'altro basta aspettare che `nvidia-smi` dica P8.
 
+## La notte prima: `scripts/notte.sh`
+
+In ordine: gemma4:e4b su Ollama (13 esercizi), Inkling su llama-server (avviato e spento dallo script, 13 esercizi), poi `modelli controlla` e `scarica qwen4-35b-a3b`. Log in `log/`. Prova con `--prova` il 21 dicembre: arrivata in fondo, nessun processo rimasto acceso.
+
+Confronto non del tutto alla pari: gemma resta a contesto 16384 (`OLLAMA_CONTEXT_LENGTH` del servizio, cambiarlo vuole sudo), Inkling ora gira a 32768. Il contesto più grande occupa VRAM per la KV cache; sulla velocità con un prompt di 4600 token l'effetto dovrebbe essere piccolo (deduzione: Inkling a 16384 e 32768 con `-ub 1024` ha letto a 344 e 348 token/s).
+
+Appena caricato, llama-server tiene la GPU in P2 a circa 34 W per una ventina di secondi, poi P8 a 6 W (misurato il 21 dicembre, campioni ogni 10 s). Se il banco parte prima, il riposo misurato è 34 W e i Wh escono sbagliati (successo nella prima `--prova`: `riposo: 34.8 W`): lo script aspetta P8 prima del banco.
+
 ## Se qualcosa si incastra
 
 - Strata rifiuta il file o non parte: si scrive l'errore esatto e si resta su llama.cpp. Riserva, non provata: PolyStrata.
