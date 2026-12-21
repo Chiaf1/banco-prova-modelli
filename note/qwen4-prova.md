@@ -10,7 +10,7 @@ Preparato il 21 dicembre 2026. Domanda: quanto veloce legge un prompt di circa 4
 
 ## Comandi, in ordine
 
-`npm run modelli` è `scripts/modelli.ts` con `modelli.lock.json`: se non c'è ancora, i comandi di download non valgono.
+`npm run modelli` è `scripts/modelli.ts` con `modelli.lock.json`. `scarica` provato il 21 dicembre su `imatrix.gguf` di Inkling (90 MB): interrotto al 44%, ripreso, SHA256 giusto; circa 4 MB/s, cioè circa 2 ore e un quarto per i 32 GB di Qwen4 (stima).
 
 ```sh
 npm run modelli -- controlla                    # Inkling a posto, Qwen4 mancante; editori solo ggml-org e unsloth
