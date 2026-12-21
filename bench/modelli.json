@@ -57,6 +57,22 @@
       "avvio": "strata launch --model-path ~/models/inkling2mini/Inkling-2-Mini-IQ4_NL.gguf --custom-label \"Inkling 2 Mini\" --context 16k --vision off --access local --port 8081 --yes --no-tui",
       "note": "Strata 0.2.36, motore strata-inkling 0.1.83 (cuda13). Stesso file di inkling2mini; Strata lo tratta come build personalizzata con le impostazioni di SQ-20, drafting DFlash 2 automatico. Senza chiave con --access local. Spegnere con strata launch --stop."
     },
+    "qwen4-35b-a3b": {
+      "tipo": "llamacpp",
+      "url": "http://localhost:8080/v1",
+      "id": "qwen4-35b-a3b",
+      "contesto": 16384,
+      "avvio": "llama-server -m ~/models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --alias qwen4-35b-a3b -ngl 99 --n-cpu-moe 41 -c 16384 -fa on -np 1 --jinja --port 8080",
+      "note": "Unsloth UD-IQ4_XS, due pezzi (il secondo è la tabella PLE/engram, llama.cpp lo apre da solo). Parametri di partenza, da misurare: tutti gli esperti in RAM, poi --n-cpu-moe più basso finché la VRAM regge. Niente -ub 256 né --no-op-offload (servivano a Inkling). Vedi note/qwen4-prova.md."
+    },
+    "strata-qwen4-35b-a3b": {
+      "tipo": "llamacpp",
+      "url": "http://localhost:8081/v1",
+      "id": "qwen4-35b-a3b",
+      "contesto": 16384,
+      "avvio": "strata launch --model-path ~/models/qwen4-35b-a3b --family qwen4-35b-a3b --model UD-IQ4_XS --context 16k --vision off --access local --port 8081 --yes --no-tui",
+      "note": "Strata 0.2.36, stesso file di qwen4-35b-a3b. MTP acceso: Strata scarica a parte il livello di bozza (1,7 GB, da --plan). Strata accetta qualunque nome di modello nella chiamata: l'id vero si legge da /v1/models. Spegnere con strata launch --stop."
+    },
     "gemini-3.5-flash-lite": {
       "tipo": "api",
       "url": "https://generativelanguage.googleapis.com/v1beta/openai",
