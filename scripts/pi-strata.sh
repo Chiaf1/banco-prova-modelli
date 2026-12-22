@@ -4,6 +4,7 @@
 # Uso: scripts/pi-strata.sh <cartella>             Pi interattivo nella cartella (mercoledì)
 #      scripts/pi-strata.sh <cartella> "<compito>"  Pi da solo: eventi JSON in log/pi-<data>.jsonl
 # Con PI_CHIUSO=1 Pi gira dentro scripts/chiuso.sh e scrive solo nella cartella, che deve essere un clone git.
+# PI_NOME=<percorso senza estensione> cambia nome a .log e .jsonl (lo usa scripts/evocazione.sh).
 # Configurazione di Pi: ~/.pi/agent/models.json, provider "strata" (vedi note/pi-mercoledi.md).
 set -u
 cd "$(dirname "$0")/.."
@@ -28,7 +29,7 @@ if [ -z "${PI_SENZA_RETE:-}" ]; then
 fi
 
 mkdir -p log
-NOME="log/pi-$(date +%Y-%m-%dT%H-%M-%S)"
+NOME="${PI_NOME:-log/pi-$(date +%Y-%m-%dT%H-%M-%S)}"
 LOG="$NOME.log"
 ACCESO=0
 scrivi() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$LOG"; }
@@ -42,7 +43,8 @@ spegni() {
   if [ -n "$acceso" ]; then scrivi "! ancora acceso: $acceso"; else scrivi "nessun server locale acceso"; fi
 }
 trap 'spegni' EXIT
-trap 'scrivi "interrotto"; exit 130' INT TERM
+t0=
+trap 'scrivi "interrotto${t0:+: Pi fermato dopo $((SECONDS - t0)) s}"; exit 130' INT TERM
 
 PI_CMD=(pi)
 [ "${PI_CHIUSO:-}" != 1 ] || PI_CMD=("$PWD/scripts/chiuso.sh" "$CARTELLA" pi)
