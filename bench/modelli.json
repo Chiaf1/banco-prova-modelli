@@ -68,7 +68,7 @@
     "strata-qwen4-35b-a3b": {
       "tipo": "llamacpp",
       "url": "http://localhost:8081/v1",
-      "id": "qwen4-35b-a3b",
+      "id": "qwen4-35b-a3b-ud-iq4_xs",
       "contesto": 32768,
       "avvio": "strata launch --model-path ~/models/qwen4-35b-a3b --family qwen4-35b-a3b --model UD-IQ4_XS --context 32k --vision off --access local --port 8081 --yes --no-tui",
       "note": "Strata 0.2.36, stesso file di qwen4-35b-a3b. MTP acceso: Strata scarica a parte il livello di bozza (1,7 GB, da --plan). Strata accetta qualunque nome di modello nella chiamata: l'id vero si legge da /v1/models. Spegnere con strata launch --stop. Contesto 32k non provato su Qwen4."
