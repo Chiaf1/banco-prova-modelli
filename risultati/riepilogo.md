@@ -22,7 +22,10 @@ temperature 0, max_tokens 32768, reasoning_effort medium; 13 esercizi (04-conta-
 
 ### Modelli locali
 
-Nessuna esecuzione.
+| Modello | Data | Superati | Codice | Non codice | tok/s medi | Primo token medio (s) | Tempo medio (s) | Token uscita medi | Wh totali | Wh medi | Riposo (W) | Prompt tok/s (token) | Ragiona | Troncati | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| inkling2mini | 2026-12-22T00-58-32 | 9/13 | 5/9 | 4/4 | 21,8 | 2,95 | 424,1 | 8892 | 85,541 | 6,5801 | 4,3 | 483 (4587) | sì | 3 | La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias. Dal 2026-12-21 sera: -c 32768 -ub 2048 e op offload acceso (prima -c 16384 -ub 256 --no-op-offload): lettura del prompt lungo da 64 a circa 470 token/s, uscita uguale, VRAM circa 7,0 GB su 8 (note/hardware.md). Le misure precedenti non sono alla pari. |
+| gemma4:e4b | 2026-12-22T00-53-58 | 4/13 | 3/9 | 1/4 | 153,1 | 0,22 | 17,1 | 2520 | 13,394 | 1,0303 | 3,4 | 4301 (4143) | sì | 0 | Ollama: reasoning_effort accende il ragionamento (con "none" lo spegne); non è verificato che medium sia diverso da low o high per questo modello. |
 
 ### Modelli via API
 
@@ -37,6 +40,8 @@ Nessuna esecuzione.
 
 | Modello | Codice | 04 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | Non codice | 15 | 16 | 17 | 18 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| inkling2mini | 5/9 | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | 4/4 | ✓ | ✓ | ✓ | ✓ |
+| gemma4:e4b | 3/9 | ✓ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | 1/4 | ✗ | ✓ | ✗ | ✗ |
 | deepseek-v4.1-flash | 7/9 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | 4/4 | ✓ | ✓ | ✓ | ✓ |
 | inkling-2-mini | 6/9 | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | 4/4 | ✓ | ✓ | ✓ | ✓ |
 
@@ -50,18 +55,11 @@ Esecuzioni non confrontabili con quelle sopra.
 
 | Modello | Data | Superati | Codice | Non codice | tok/s medi | Primo token medio (s) | Tempo medio (s) | Token uscita medi | Wh totali | Wh medi | Riposo (W) | Prompt tok/s (token) | Ragiona | Troncati | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| inkling2mini | 2026-12-21T17-40-34 | 1/1 | 1/1 | – | 21,8 | 0,40 | 23,4 | 502 | 0,324 | 0,3243 | 35,1 | 64 (4587) | sì | 0 | giro 3 di 3: tutti i giri in "Ripetizioni"; La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias. |
+| gemma4:e4b | 2026-12-21T18-26-18 | 1/1 | 1/1 | – | 141,4 | 0,14 | 10,2 | 1416 | 0,598 | 0,5980 | 7,1 | 1826 (4143) | sì | 0 | Ollama: reasoning_effort accende il ragionamento (con "none" lo spegne); non è verificato che medium sia diverso da low o high per questo modello. |
+| inkling2mini | 2026-12-21T18-28-09 | 1/1 | 1/1 | – | 22,0 | 2,53 | 24,1 | 473 | 0,369 | 0,3693 | 34,8 | 480 (4588) | sì | 0 | La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias. Dal 2026-12-21 sera: -c 32768 -ub 2048 e op offload acceso (prima -c 16384 -ub 256 --no-op-offload): lettura del prompt lungo da 64 a circa 470 token/s, uscita uguale, VRAM circa 7,0 GB su 8 (note/hardware.md). Le misure precedenti non sono alla pari. |
 | strata-inkling2mini | 2026-12-21T17-34-54 | 1/1 | 1/1 | – | 24,4 | 4,49 | 25,1 | 502 | 0,748 | 0,7480 | 33,4 | 90 (4586) | sì | 0 | giro 3 di 3: tutti i giri in "Ripetizioni"; Strata 0.2.36, motore strata-inkling 0.1.83 (cuda13). Stesso file di inkling2mini; Strata lo tratta come build personalizzata con le impostazioni di SQ-20, drafting DFlash 2 automatico. Senza chiave con --access local. Spegnere con strata launch --stop. |
 
 #### Ripetizioni
-
-##### inkling2mini: 3 giri (2026-12-21T17-36-51 … 2026-12-21T17-40-34)
-
-Superati per giro: 1/1, 1/1, 1/1.
-
-| Esercizio | Superati | Troncati | Token uscita: media (min–max) | Tempo (s): media (min–max) |
-|---|---|---|---|---|
-| 04-conta-parole | 3/3 | 0 | 502 (502–502) | 25,0 (23,2–28,3) |
 
 ##### strata-inkling2mini: 3 giri (2026-12-21T17-31-43 … 2026-12-21T17-34-54)
 
