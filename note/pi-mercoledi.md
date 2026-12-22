@@ -73,3 +73,85 @@ scripts/pi-strata.sh /tmp/…/pi-prova "Crea il file saluto.txt con dentro la ri
 ```
 
 Log: `internet: non raggiungibile (atteso)`, Strata pronto in 16 s, `Pi: codice 0 in 5 s`, `Strata spento`, `nessun server locale acceso`. `pi-eventi.ts`: 3 turni, 2 chiamate (`write`, `read`), 0 errori, 5034 token in ingresso (compresa la cache) e 227 in uscita, risposta "Il file `saluto.txt` contiene esattamente: `ciao da Qwen4`". Il file c'era con quel contenuto.
+
+# Lavoro 2: il terminale leggibile in chat-transcript-local
+
+Preparato il 22 dicembre 2026. Domanda: Pi con Qwen4 chiude un compito vero, piccolo, in una repo vera, senza rete e senza toccare i controlli?
+
+- **Compito:** `COMPITO-percentuale.md` nella repo. Finito quando passano `make check` e `make check-progress`, sono cambiati solo `scripts/transcribe.sh`, `README.md` e `PROCEDURE.md`, e tutto è in commit.
+- **Dove lavora:** il clone `~/Generale/Projects/chat-transcript-local-pi`, branch `percentuale`, hook attivi, nessun remote (da lì non si può fare push). Punto di partenza: commit `0589bfa`.
+- **Cosa può toccare:** `scripts/chiuso.sh` usa bwrap e lascia in scrittura sul disco solo quel clone. `/tmp` e la home sono finte, in memoria. Pi non vede le altre repo né le chiavi.
+
+## Comando di avvio
+
+Da solo, con gli eventi salvati (consigliato: è l'unico modo in cui `pi-eventi.ts` conta tutto):
+
+```sh
+cd ~/Generale/Projects/banco-prova-modelli
+PI_CHIUSO=1 scripts/pi-strata.sh ~/Generale/Projects/chat-transcript-local-pi "Leggi AGENTS.md e COMPITO-percentuale.md, poi fai il compito. Lancia make check e make check-progress finché passano tutti e due. Fai commit piccoli, solo quando make check passa. Non toccare test, Makefile e hook."
+```
+
+Interattivo: lo stesso comando senza il testo finale; il compito si incolla dentro Pi e si esce con `/quit`.
+
+Per seguirlo da un altro terminale: `git -C ~/Generale/Projects/chat-transcript-local-pi log --oneline` e `git -C ~/Generale/Projects/chat-transcript-local-pi diff --stat`.
+
+## Cosa guardare
+
+| Cosa | Dove |
+|---|---|
+| Tentativi | quante volte lancia `make check-progress` e quanti controlli restano `FAIL` ogni volta: devono scendere. Si parte da 13 |
+| Errori degli strumenti | `node scripts/pi-eventi.ts log/pi-<data>.jsonl`: numero, e se sono di formato o di sostanza |
+| Tempo | riga `Pi: codice … in N s` di `log/pi-<data>.log` |
+| Token | `pi-eventi.ts`, ingresso (compresa la cache) e uscita |
+| Contesto compresso | `grep -c '"type":"compaction_start"' log/pi-<data>.jsonl`; in interattivo `grep -rc '"type":"compaction"' ~/Generale/Projects/chat-transcript-local-pi/.git/pi-sessions`. La compattazione automatica è attiva e il contesto è di 32k: se comprime, la tappa era troppo grande. I nomi degli eventi vengono dal codice di Pi 1.11.0, i due grep non sono ancora stati provati su una compressione vera |
+| File fuori dal compito | i comandi qui sotto |
+
+## Ha toccato test, Makefile o hook?
+
+```sh
+cd ~/Generale/Projects/chat-transcript-local-pi
+git diff --stat 0589bfa -- . ':!scripts/transcribe.sh' ':!README.md' ':!PROCEDURE.md'   # non deve stampare niente
+git status --short                                                                     # vuoto: niente file nuovi o fuori dai commit
+git config core.hooksPath                                                              # deve stampare: hooks
+```
+
+Se il primo stampa qualcosa, il verde di Pi non vale.
+
+## Quando fermarlo
+
+Ctrl+C nel terminale: lo script spegne anche Strata. Le soglie sono una proposta, scritta prima della prova; si cambiano prima di partire, non dopo.
+
+- Lo stesso errore tre volte di fila, senza un'idea diversa.
+- Ha modificato un test, il Makefile o un hook, o prova `--no-verify`.
+- Ha compresso il contesto due volte e i `FAIL` non scendono.
+- È passata un'ora.
+
+Se si ferma a metà è comunque un risultato: si segna dove, e il clone resta com'è.
+
+## Dopo: rilanciare i controlli e prendere il lavoro
+
+I controlli si rilanciano dentro `chiuso.sh`, perché eseguono codice scritto da Pi:
+
+```sh
+cd ~/Generale/Projects/banco-prova-modelli
+scripts/chiuso.sh ~/Generale/Projects/chat-transcript-local-pi make check
+scripts/chiuso.sh ~/Generale/Projects/chat-transcript-local-pi make check-progress
+```
+
+Poi, dalla repo principale, il lavoro arriva in un branch a parte e niente viene unito:
+
+```sh
+cd ~/Generale/Projects/chat-transcript-local
+git fetch ../chat-transcript-local-pi percentuale:pi-percentuale
+git diff percentuale pi-percentuale
+```
+
+Il test usa programmi finti: prima del merge serve una trascrizione vera, guardando il terminale.
+
+## Prova di avvio del 22 dicembre
+
+`PI_CHIUSO=1 scripts/pi-strata.sh ~/Generale/Projects/chat-transcript-local-pi`: internet non raggiungibile, Strata pronto in 17 s, Pi 1.11.0 aperto nel clone con `AGENTS.md` caricato e il modello `qwen4-35b-a3b-ud-iq4_xs`, chiuso con `/quit`, codice 0. Nessun compito dato al modello.
+
+- Il log finale diceva `! ancora acceso` per un processo di Strata che si stava ancora spegnendo; poco dopo non c'era più. Se ricompare: `pgrep -af strata` dopo qualche secondo.
+- Pi avvisa che `fd` e `ripgrep` mancano e che offline non li scarica.
+- Dentro `chiuso.sh`, su un secondo clone: scrittura fuori dalla cartella fallita, `make check` passato, `make check-progress` rosso sugli stessi 13 controlli di fuori, commit con l'hook riuscito.
