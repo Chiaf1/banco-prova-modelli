@@ -82,63 +82,57 @@ Preparato il 22 dicembre 2026. Domanda: Pi con Qwen4 chiude un compito vero, pic
 - **Dove lavora:** il clone `~/Generale/Projects/chat-transcript-local-pi`, branch `percentuale`, hook attivi, nessun remote (da lì non si può fare push). Punto di partenza: commit `0589bfa`.
 - **Cosa può toccare:** `scripts/chiuso.sh` usa bwrap e lascia in scrittura sul disco solo quel clone. `/tmp` e la home sono finte, in memoria. Pi non vede le altre repo né le chiavi.
 
-## Comando di avvio
+## Il comando di domani
 
-Da solo, con gli eventi salvati (consigliato: è l'unico modo in cui `pi-eventi.ts` conta tutto):
+Controlla, lancia Pi, lo ferma dopo 60 minuti, verifica e scrive il resoconto. Scrive solo in `log/` e, tramite Pi, nel clone.
 
 ```sh
-cd ~/Generale/Projects/banco-prova-modelli
-PI_CHIUSO=1 scripts/pi-strata.sh ~/Generale/Projects/chat-transcript-local-pi "Leggi AGENTS.md e COMPITO-percentuale.md, poi fai il compito. Lancia make check e make check-progress finché passano tutti e due. Fai commit piccoli, solo quando make check passa. Non toccare test, Makefile e hook."
+~/Generale/Projects/banco-prova-modelli/scripts/evocazione.sh
 ```
 
-Interattivo: lo stesso comando senza il testo finale; il compito si incolla dentro Pi e si esce con `/quit`.
+Un lancio solo, nessun nuovo tentativo. Altro tempo massimo: `--max 90m` (comprende l'avvio di Strata: 16 s, oltre 28 col PC occupato). Per fermarlo prima: Ctrl+C una volta sola, poi aspettare il resoconto.
 
-Per seguirlo da un altro terminale: `git -C ~/Generale/Projects/chat-transcript-local-pi log --oneline` e `git -C ~/Generale/Projects/chat-transcript-local-pi diff --stat`.
+Se scrive `Pi NON è partito`, la riga dice perché e Strata non è stato acceso. Parte solo se il clone è pulito, su `percentuale`, senza remote e fermo a `0589bfa`: per un secondo lancio serve quindi un clone nuovo (`--clone <cartella>`).
 
-## Cosa guardare
+## Come leggere il resoconto
 
-| Cosa | Dove |
+È a schermo e in `log/evocazione-<data>/resoconto.md`, fuori da git. Nella stessa cartella: `pi.jsonl` (tutti gli eventi di Pi), `pi.log` (Strata ed errori), l'output dei due make e `verifica/`, il clone di controllo.
+
+| Esito | Vuol dire |
 |---|---|
-| Tentativi | quante volte lancia `make check-progress` e quanti controlli restano `FAIL` ogni volta: devono scendere. Si parte da 13 |
-| Errori degli strumenti | `node scripts/pi-eventi.ts log/pi-<data>.jsonl`: numero, e se sono di formato o di sostanza |
-| Tempo | riga `Pi: codice … in N s` di `log/pi-<data>.log` |
-| Token | `pi-eventi.ts`, ingresso (compresa la cache) e uscita |
-| Contesto compresso | `grep -c '"type":"compaction_start"' log/pi-<data>.jsonl`; in interattivo `grep -rc '"type":"compaction"' ~/Generale/Projects/chat-transcript-local-pi/.git/pi-sessions`. La compattazione automatica è attiva e il contesto è di 32k: se comprime, la tappa era troppo grande. I nomi degli eventi vengono dal codice di Pi 1.11.0, i due grep non sono ancora stati provati su una compressione vera |
-| File fuori dal compito | i comandi qui sotto |
+| RIUSCITA | i due make passano nel clone di verifica, sono cambiati solo i tre file permessi, tutto è in commit |
+| NON RIUSCITA | almeno una di queste cose manca: i motivi sono sotto il titolo. Un file toccato fuori dai permessi basta da solo |
+| INCONCLUSIVA | la prova non dice niente su Pi: Strata non pronto, Ctrl+C, internet raggiungibile, Pi o il modello in errore. Non vale come riuscita |
 
-## Ha toccato test, Makefile o hook?
+- **Verifica:** parte da `0589bfa` e prende da Pi solo i tre file permessi. Test, Makefile e hook sono quindi gli originali.
+- **Token in entrata:** somma di tutte le risposte, cache compresa. Ogni turno rilegge il contesto, quindi il totale supera di molto i 32k.
+- **Chiamate con errore:** un make rosso conta come errore. Per questo c'è scritto quante contengono un make: le altre sono errori di Pi.
+- **Make lanciati da Pi:** non comprendono il `make check` che l'hook fa a ogni commit.
+- **Compressioni:** se sono più di 0, il compito era grande per 32k di contesto. Questo conteggio non è ancora stato provato su una compressione vera.
+- **`non disponibile`:** il dato non c'è nel log. Non è mai una stima.
+- **Quanti controlli restano rossi:** `grep -c '^FAIL' log/evocazione-<data>/make-check-progress.txt`. Si parte da 13.
 
-```sh
-cd ~/Generale/Projects/chat-transcript-local-pi
-git diff --stat 0589bfa -- . ':!scripts/transcribe.sh' ':!README.md' ':!PROCEDURE.md'   # non deve stampare niente
-git status --short                                                                     # vuoto: niente file nuovi o fuori dai commit
-git config core.hooksPath                                                              # deve stampare: hooks
-```
+## Cosa è provato
 
-Se il primo stampa qualcosa, il verde di Pi non vale.
+Il 22 dicembre, con `test/evocazione-prove.sh <caso>` su copie, con Strata vero:
 
-## Quando fermarlo
+| Caso | Risultato |
+|---|---|
+| `a` Pi finto che non fa niente | NON RIUSCITA |
+| `b` Pi finto che cambia il test | NON RIUSCITA, indica `scripts/test-progress.sh` |
+| `c` Pi finto che non finisce e ignora TERM, massimo 45 s | NON RIUSCITA, fermato, niente acceso |
+| `c-avvio` tempo scaduto durante l'avvio di Strata | INCONCLUSIVA, niente acceso |
+| `ctrl-c` Ctrl+C in un terminale vero | INCONCLUSIVA, niente acceso |
+| `d` recinto finto che lascia scrivere fuori | Pi non parte |
+| `e` Pi vero, compito minimo | misure uguali al log, ricontrollate con jq |
 
-Ctrl+C nel terminale: lo script spegne anche Strata. Le soglie sono una proposta, scritta prima della prova; si cambiano prima di partire, non dopo.
+**Il caso RIUSCITA non è provato.** Nessuna prova aveva una soluzione vera del compito: se domani esce RIUSCITA, ricontrolla a mano i due make in `verifica/` prima di fidarti.
 
-- Lo stesso errore tre volte di fila, senza un'idea diversa.
-- Ha modificato un test, il Makefile o un hook, o prova `--no-verify`.
-- Ha compresso il contesto due volte e i `FAIL` non scendono.
-- È passata un'ora.
+**Intoppo noto nella repo:** `git commit -a` fallisce con l'hook attivo (`invalid object … README.md`) anche quando `make check` è verde, perché `scripts/test-checks.sh` eredita da git `GIT_INDEX_FILE`. `git add` e poi `git commit` funzionano, anche subito dopo l'errore. Se Pi ci perde dei turni, è un difetto della repo.
 
-Se si ferma a metà è comunque un risultato: si segna dove, e il clone resta com'è.
+## Dopo: prendere il lavoro
 
-## Dopo: rilanciare i controlli e prendere il lavoro
-
-I controlli si rilanciano dentro `chiuso.sh`, perché eseguono codice scritto da Pi:
-
-```sh
-cd ~/Generale/Projects/banco-prova-modelli
-scripts/chiuso.sh ~/Generale/Projects/chat-transcript-local-pi make check
-scripts/chiuso.sh ~/Generale/Projects/chat-transcript-local-pi make check-progress
-```
-
-Poi, dalla repo principale, il lavoro arriva in un branch a parte e niente viene unito:
+Dalla repo principale, il lavoro arriva in un branch a parte e niente viene unito:
 
 ```sh
 cd ~/Generale/Projects/chat-transcript-local
