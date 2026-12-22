@@ -19,7 +19,7 @@ Banda teorica della RAM in dual channel: 4800 MT/s × 8 byte × 2 canali = 76,8 
 | Sistema | Fedora 45, kernel 7.3.9-300.fc45.x86_64 (rilevato il 21 dicembre 2026; fino a novembre 7.3.4-300.fc45.x86_64) |
 | Driver NVIDIA | 620.85.02 (rilevato il 21 dicembre 2026); prima 620.73.04 dal 24 novembre, e 620.70.06 per le misure locali fino al 23 novembre |
 | llama.cpp | 1.2.0-dev, build 13578, commit 58b4833a3, release ufficiale ggml-org `llama-b13578-bin-ubuntu-cuda-13.5-x64` + `cudart-…` (SHA256 controllati), installata il 21 dicembre 2026 in `~/.local/opt/llama-b13578/`. La build precedente (1.0.0-dev, build 12607, commit 1fdda89a4, Clang 19.1.7) resta in `~/.local/bin/llama-b12607` |
-| Strata | 0.2.36 (Control 0.1.87), installato il 21 dicembre 2026 con `install.sh` della release (SHA256 78dcd25f…); motore Inkling `strata-inkling` 0.1.83 cuda13 (467 MB) |
+| Strata | 0.2.36 (Control 0.1.87), installato il 21 dicembre 2026 con `install.sh` della release (SHA256 78dcd25f…); motore Inkling `strata-inkling` 0.1.83 cuda13 (467 MB); motore Qwen4 `q4_lite` 0.1.89 cuda13 (331 MB, scaricato il 22 dicembre 2026) |
 | Ollama | 0.40.16 |
 
 Dalla build 13578 `llama serve` fa da router: lancia in background `llama service run --detached`, che resta acceso dopo aver chiuso il comando, dà al modello il nome del file e risponde a `/props` con `n_ctx` 0. Il banco usa quindi `llama-server` (un solo modello, un solo processo) con `--alias`.
@@ -79,5 +79,6 @@ La generazione di un solo esercizio (22 token/s su llama.cpp, 24 su Strata) non 
 | qwen3:8b | Ollama | 5,2 GB (5,3 GB caricato) | 100% GPU | contesto 4096 |
 | qwen3.5:9b | Ollama | 6,6 GB (6,2 GB caricato) | 17% CPU / 83% GPU | contesto 4096 |
 | Inkling 2 Mini IQ4_NL | llama.cpp | 17,6 GB | esperti di 22 layer su 24 in RAM | comando in `bench/modelli.json`; dal 21 dicembre lettura circa 470 token/s, uscita circa 22 |
+| Qwen4-35B-A3B UD-IQ4_XS | llama.cpp o Strata | 32,0 GB (+19 GB preparati da Strata) | esperti di 32 blocchi su 40 in RAM (llama.cpp) | 22 dicembre: lettura circa 1050 (llama.cpp) e 1736 token/s (Strata), uscita 49 e 81 ([qwen4-prova.md](qwen4-prova.md)) |
 
 La colonna GPU/CPU per Ollama viene da `ollama ps`, con il contesto predefinito di Ollama (4096). Con un contesto più grande la parte in CPU cresce: nel banco il contesto va fissato e scritto nei risultati.

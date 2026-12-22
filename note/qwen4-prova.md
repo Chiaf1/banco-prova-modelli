@@ -75,3 +75,37 @@ Appena caricato, llama-server tiene la GPU in P2 a circa 34 W per una ventina di
 
 - Strata rifiuta il file o non parte: si scrive l'errore esatto e si resta su llama.cpp. Riserva, non provata: PolyStrata.
 - Due sere di noia o installazione incastrata: si passa al lavoro 2 ([piano evocazioni](https://github.com/Chiaf1/playbook-agenti/blob/main/piani/evocazioni.md)).
+
+## Risultati del 22 dicembre 2026
+
+Misura fuori dal banco, stesso metodo di [hardware.md](hardware.md) (prompt lungo del banco con `max_tokens` 1 per la lettura, poi il prompt dell'esercizio 04 con `max_tokens` 400 per l'uscita, `temperature` 0, sessione nuova, GPU in P8 prima di ogni misura), senza `reasoning_effort` (vedi sotto). Il prompt lungo per Qwen4 è di circa 3983 token: il tokenizer è diverso da quello di Inkling.
+
+**llama-server b13578**, partenza: `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU -ngl 99 --n-cpu-moe 38 -c 32768 -fa on -ub 1024 -np 1 --jinja`. Una modifica per prova.
+
+| Prova | Cambio | Lettura, token/s | Uscita, token/s | VRAM totale | Libera |
+|---|---|---|---|---|---|
+| L0 | partenza | 616,8 | 45,3 | 4713 MiB | 3479 MiB |
+| P1 | `-ub 2048` | 921,6 | 45,7 | 4861 MiB | 3331 MiB |
+| P2 | `--n-cpu-moe 33` (circa 416 MiB a blocco) | 994,1 | 48,3 | 6941 MiB | 1251 MiB |
+| P3 | `--n-cpu-moe 32`; un blocco in più lascerebbe meno di 500 MiB | 1001,1 | 48,6 | 7357 MiB | 835 MiB |
+| P3 × 3 | ripetuta | 1004 / 1076 / 1073 | 49,1 / 49,1 / 49,1 | 7357 MiB | 835 MiB |
+
+**Strata 0.2.36**, motore `q4_lite` 0.1.89, contesto 32k, MTP acceso, impostazioni automatiche (`--expert-cache auto` mette in VRAM 2009 esperti su 10240, `--prefill 4096` legge il prompt in un pezzo solo). Nessuna prova di parametri: nel log non c'era una leva con un motivo. `--plan`: niente da scaricare per il modello, motore scaricato all'avvio (331 MB). Il livello MTP da 1,7 GB non è stato scaricato: la bozza (`--spec 2`) funziona lo stesso (`drafts accepted 49 of 88`). Al primo avvio Strata ha scritto 19 GB in `~/models/qwen4-35b-a3b/prepared/` (`trunk40-UD-IQ4_XS.gguf`) e 782 MB in `~/packs/`.
+
+| Prova | Lettura, token/s | Uscita, token/s | VRAM totale | RAM del sistema usata |
+|---|---|---|---|---|
+| S0 | 1730,7 | 79,8 | 7193 MiB | 24,1 GB |
+| S0 × 3 | 1733 / 1737 / 1739 | 80,1 / 80,6 / 81,7 | 7193 MiB | 24,3 GB |
+
+**Per motore** (media delle 3 ripetizioni):
+
+| Motore | Lettura del prompt lungo, token/s | Uscita, token/s | VRAM usata | RAM del sistema usata |
+|---|---|---|---|---|
+| llama-server | 1050,9 | 49,1 | 7357 MiB | circa 5-6 GB (esperti via mmap, nella cache dei file) |
+| Strata | 1736,4 | 80,8 | 7193 MiB | circa 24 GB (17,4 GB di esperti bloccati in RAM) |
+
+Soglie: tutti e due sopra 500 in lettura, quindi Qwen4 entra nel lavoro 2 accanto a gemma. Proposta: Strata, 1,65 volte più veloce in lettura e in uscita; il prezzo è la RAM (restano circa 6 GB) e i 19 GB di file preparati. Il banco con un esercizio (`scripts/mercoledi.sh --prova`, senza rete) torna con la misura: lettura 1708,8, uscita 82,1.
+
+**`reasoning_effort`.** Il template di Qwen4 accetta solo `low`, `high`, `xhigh`, `off`; senza valore usa `high`. llama-server con il `medium` del banco risponde 400 (`reasoning_effort "medium" is not supported by the chat template`): così il banco non gira su llama-server. Strata accetta `medium` e non lo usa (la parola non compare nel suo codice): Qwen4 ragiona a `high` (deduzione).
+
+**Chat template.** Ufficiale: `tokenizer-compat/chat_template.jinja` al commit `c93e56b8` (il `tokenizer_config.json` principale non ha più la chiave `chat_template`). llama-server e Strata caricano lo stesso template, quello di Unsloth. Unica differenza con l'ufficiale, a parte i fine riga (CRLF nell'ufficiale): nei turni passati dell'assistente `<think>` sta dentro il blocco `{% generation %}` invece che fuori. Il testo prodotto è lo stesso; cambia solo la maschera dei token per l'addestramento, che un server non usa (deduzione).
