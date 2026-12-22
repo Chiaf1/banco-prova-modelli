@@ -3,6 +3,7 @@
 # (solo localhost, niente sudo), Strata avviato e spento da qui, controllo finale che non resti niente acceso.
 # Uso: scripts/pi-strata.sh <cartella>             Pi interattivo nella cartella (mercoledì)
 #      scripts/pi-strata.sh <cartella> "<compito>"  Pi da solo: eventi JSON in log/pi-<data>.jsonl
+# Con PI_CHIUSO=1 Pi gira dentro scripts/chiuso.sh e scrive solo nella cartella, che deve essere un clone git.
 # Configurazione di Pi: ~/.pi/agent/models.json, provider "strata" (vedi note/pi-mercoledi.md).
 set -u
 cd "$(dirname "$0")/.."
@@ -36,13 +37,17 @@ spegni() {
   strata launch --stop >> "$LOG" 2>&1
   ACCESO=0
   scrivi "Strata spento"
-  if pgrep -af "llama-server|strata" | grep -v pi-strata > "$LOG.pgrep"; then scrivi "! ancora acceso:"; tee -a "$LOG" < "$LOG.pgrep"; else scrivi "nessun server locale acceso"; fi
-  rm -f "$LOG.pgrep"
+  local acceso
+  acceso=$(pgrep -af "llama-server|strata" | grep -v pi-strata)
+  if [ -n "$acceso" ]; then scrivi "! ancora acceso: $acceso"; else scrivi "nessun server locale acceso"; fi
 }
 trap 'spegni' EXIT
 trap 'scrivi "interrotto"; exit 130' INT TERM
 
-scrivi "pi-strata.sh in $CARTELLA, log in $LOG"
+PI_CMD=(pi)
+[ "${PI_CHIUSO:-}" != 1 ] || PI_CMD=("$PWD/scripts/chiuso.sh" "$CARTELLA" pi)
+
+scrivi "pi-strata.sh in $CARTELLA, log in $LOG, comando: ${PI_CMD[*]}"
 if curl -s -m 5 -o /dev/null https://pi.dev; then scrivi "! internet raggiungibile: la prova senza rete non vale"; else scrivi "internet: non raggiungibile (atteso)"; fi
 
 avvio=$(node -e "process.stdout.write(require('./bench/modelli.json').modelli['$MODELLO'].avvio)") || exit 1
@@ -56,10 +61,10 @@ scrivi "Strata pronto; Pi $(pi --version 2>&1 | head -1)"
 # --offline: niente controllo della versione né aggiornamento del catalogo modelli da pi.dev all'avvio.
 if [ $# = 2 ]; then
   t0=$SECONDS
-  (cd "$CARTELLA" && pi --offline --model "$PI_MODELLO" --mode json "$2") > "$NOME.jsonl" 2>> "$LOG"; codice=$?
+  (cd "$CARTELLA" && "${PI_CMD[@]}" --offline --model "$PI_MODELLO" --mode json "$2") > "$NOME.jsonl" 2>> "$LOG"; codice=$?
   scrivi "Pi: codice $codice in $((SECONDS - t0)) s, eventi in $NOME.jsonl"
 else
-  (cd "$CARTELLA" && pi --offline --model "$PI_MODELLO"); codice=$?
+  (cd "$CARTELLA" && "${PI_CMD[@]}" --offline --model "$PI_MODELLO"); codice=$?
   scrivi "Pi chiuso: codice $codice"
 fi
 spegni
