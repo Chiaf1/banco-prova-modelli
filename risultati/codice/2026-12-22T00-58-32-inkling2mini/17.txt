@@ -1,0 +1,6 @@
+1. Verifica DPI prima del cambio formato su L3.
+2. Blocca nastro e conferma etichetta L3.
+3. Inserisci formato nuovo e controlla codice.
+4. Verifica impostazioni e avvia prova breve.
+5. Registra esito e segnala anomalie.
+6. Verifica registro finale e rilascia linea.

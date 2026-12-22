@@ -161,6 +161,20 @@ export function dataEsecuzione(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
 }
 
+// Server locali (llama.cpp, Strata) da trovare spenti prima di misurare `nome`: uno per url, escluso il suo.
+// Due motori accesi insieme si contendono GPU e RAM e sporcano la misura.
+export function altriServerLocali(modelli: Record<string, { tipo: string; url: string }>, nome: string): [string, string][] {
+  const proprio = modelli[nome]?.url;
+  const visti = new Set<string>();
+  const altri: [string, string][] = [];
+  for (const [n, c] of Object.entries(modelli)) {
+    if (c.tipo !== "llamacpp" || c.url === proprio || visti.has(c.url)) continue;
+    visti.add(c.url);
+    altri.push([n, c.url]);
+  }
+  return altri;
+}
+
 export function nomeFile(modello: string): string {
   return modello.replace(/[^A-Za-z0-9._-]+/g, "_");
 }

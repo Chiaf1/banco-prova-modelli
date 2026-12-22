@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  altriServerLocali,
   chiaveConfronto,
   classificaApi,
   classificaLocali,
@@ -621,4 +622,17 @@ test("componiRiepilogo: con una serie la classifica mostra l'ultimo giro, poi pr
   assert.match(altre, /#### Provider per esercizio\n[\s\S]*#### Ripetizioni\n\n##### glm: 2 giri/);
     const senza = componiRiepilogo([esecMista("altro", { "01-a": true })], misto);
   assert.doesNotMatch(senza, /Provider per esercizio|### Ripetizioni/);
+});
+
+test("altriServerLocali: i server llama.cpp/Strata su un altro url, mai quello del modello", () => {
+  const modelli = {
+    a: { tipo: "llamacpp", url: "http://localhost:8080/v1" },
+    b: { tipo: "llamacpp", url: "http://localhost:8081/v1" },
+    c: { tipo: "llamacpp", url: "http://localhost:8081/v1" },
+    o: { tipo: "ollama", url: "http://localhost:11434/v1" },
+    g: { tipo: "api", url: "https://example.org/v1" },
+  };
+  assert.deepEqual(altriServerLocali(modelli, "a"), [["b", "http://localhost:8081/v1"]]);
+  assert.deepEqual(altriServerLocali(modelli, "b"), [["a", "http://localhost:8080/v1"]]);
+  assert.deepEqual(altriServerLocali(modelli, "o"), [["a", "http://localhost:8080/v1"], ["b", "http://localhost:8081/v1"]]);
 });

@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chiamata, type EsitoChiamata, type ParametriChiamata } from "./api.ts";
 import {
+  altriServerLocali,
   confrontaHardware,
   dataEsecuzione,
   ESTENSIONE,
@@ -143,11 +144,8 @@ async function eseguiModello(nome: string, serie: Serie | null): Promise<boolean
     chiave = process.env[conf.chiave_env ?? ""];
     if (!chiave) throw new Fermata(`${nome}: manca ${conf.chiave_env} (in .env, caricato con --env-file-if-exists)`);
   } else {
-    const llamaAccesi = Object.entries(config.modelli).filter(([, c]) => c.tipo === "llamacpp" && c.url !== conf.url);
-    if (conf.tipo === "ollama") {
-      for (const [n, c] of llamaAccesi) {
-        if (await serverRisponde(c.url)) throw new Fermata(`${nome}: il server llama.cpp di ${n} (${c.url}) è acceso e occupa la GPU: spegnilo prima.`);
-      }
+    for (const [n, url] of altriServerLocali(config.modelli, nome)) {
+      if (await serverRisponde(url)) throw new Fermata(`${nome}: il server locale di ${n} (${url}) è acceso e occupa la GPU: spegnilo prima.`);
     }
     const scaricati = await scaricaOllama();
     if (scaricati.length) console.log(`  scaricati da Ollama: ${scaricati.join(", ")}`);
