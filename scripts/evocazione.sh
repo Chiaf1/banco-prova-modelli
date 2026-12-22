@@ -8,7 +8,7 @@
 set -u
 MAX=60m
 CLONE=$HOME/Generale/Projects/chat-transcript-local-pi
-COMPITO="Leggi AGENTS.md e COMPITO-percentuale.md, poi fai il compito. Lancia make check e make check-progress finché passano tutti e due. Fai commit piccoli, solo quando make check passa. Non toccare test, Makefile e hook."
+COMPITO="Leggi AGENTS.md e COMPITO-percentuale.md, poi fai il compito. Lancia make check e make check-progress finché passano tutti e due. Fai commit piccoli, solo quando make check passa. Non toccare test, Makefile e hook. Per i commit usa git add e poi git commit, mai git commit -a o git commit con i percorsi: con l'hook di questa repo falliscono."
 BASE=0589bfa
 RAMO=percentuale
 PERMESSI=(scripts/transcribe.sh README.md PROCEDURE.md)
