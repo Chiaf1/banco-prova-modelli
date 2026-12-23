@@ -112,6 +112,35 @@ Mostra stato, tempo, contesto usato, ultime 10 mosse, ragionamento in corso, fil
 
 I cloni e i log dei primi due lanci restano come sono. Per prendere il lavoro, più sotto, il clone è `../chat-transcript-local-pi-3`. Durante il lancio conviene tenere chiuse le app che usano la GPU: il margine di VRAM è piccolo (vedi sotto).
 
+## Terzo lancio, 23 dicembre 11:05: RIUSCITA per i controlli, compito non finito
+
+Log: `log/evocazione-2026-12-23T11-05-16/`. Commit `9c06864` nel clone `chat-transcript-local-pi-3`, portato nella repo principale come branch `pi-percentuale`, non unito.
+
+| Misura | Primo, 09:30 | Secondo, 10:07 | Terzo, 11:05 |
+|---|---|---|---|
+| Contesto | 32k | 32k | 128k |
+| Esito dello script | NON RIUSCITA | NON RIUSCITA | RIUSCITA |
+| Tempo di Pi | 201 s | 2001 s | 1478 s |
+| Token in entrata (dalla cache) | 156370 (68898) | 844189 (417993) | 1764069 (1598207) |
+| Token in uscita | 12689 | 175537 | 107422 |
+| Chiamate (con errore) | 16 (0) | 45 (0) | 40 (1) |
+| Compressioni | 2 | 13 | 1 |
+| Ultima risposta | `length` | `length` | `stop` |
+| Commit | 0 | 0 | 1 |
+
+Tra il secondo e il terzo è cambiato solo il contesto. Il turno più grande del terzo ha letto 114669 token: a 32k non ci sarebbe stato. L'unica compressione è scattata a 115528 token.
+
+**Esito ricontrollato a mano.** Era la prima RIUSCITA. In `verifica/`, dentro `chiuso.sh` e `unshare -rn`, `make check` e `make check-progress` passano. Test, Makefile e hook sono identici a `0589bfa`. Nello script non c'è codice che riconosca i programmi finti.
+
+**Buco sulla documentazione.** Il compito chiedeva di spiegare le due righe e il log in README o PROCEDURE, e di correggere cosa contiene `measure-<model>.log`. Pi ha letto i due file ma non li ha cambiati, e non lo dice nella risposta finale. PROCEDURE.md ora è sbagliato: dice che il log completo sta in `measure-<model>.log`, ma l'uscita di whisper va in `transcribe-<model>.log`. L'evocazione controlla che non ci siano file di troppo, non che manchino quelli richiesti: RIUSCITA vuol dire "i controlli passano", non "compito finito".
+
+**Problemi riprodotti con programmi finti**, tutti fuori da `make check-progress`:
+
+- Ctrl+C in un terminale ferma lo script ma non whisper, che finisce la traccia, né il processo che ridisegna le righe, ancora vivo 14 s dopo. Con lo script di partenza non resta niente. Causa: i due processi partono con `&`, e in uno script bash i processi in background ignorano Ctrl+C.
+- Rilanciando dopo Ctrl+C, il vecchio processo scrive sopra il nuovo: due righe di percentuale con totali sbagliati.
+- Se whisper fallisce dopo l'ultimo pezzo, resta a schermo `100%` sopra l'errore. Il test prova solo il pezzo 7 di 8.
+- A 14 colonne la riga della percentuale va a capo e se ne accumula una per pezzo. Il test prova 60 e 37.
+
 ## Secondo lancio, 23 dicembre 10:07: NON RIUSCITA
 
 Log: `log/evocazione-2026-12-23T10-07-41/`. 2001 s di Pi, 45 chiamate (13 read, 32 bash), 13 compressioni, zero commit, ultima risposta `length` con un token solo.
