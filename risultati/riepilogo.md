@@ -24,6 +24,7 @@ temperature 0, max_tokens 32768, reasoning_effort medium; 13 esercizi (04-conta-
 
 | Modello | Data | Superati | Codice | Non codice | tok/s medi | Primo token medio (s) | Tempo medio (s) | Token uscita medi | Wh totali | Wh medi | Riposo (W) | Prompt tok/s (token) | Ragiona | Troncati | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| strata-qwen4-35b-a3b | 2026-12-23T09-16-14 | 10/13 | 7/9 | 3/4 | 91,2 | 0,76 | 60,4 | 5446 | 39,175 | 3,0134 | 2,2 | 1791 (3978) | sì | 0 | Strata 0.2.36, motore q4_lite 0.1.89 (cuda13), stesso file di qwen4-35b-a3b. Al primo avvio scrive 19 GB in ~/models/qwen4-35b-a3b/prepared e 782 MB in ~/packs; niente download del modello né del livello MTP (la bozza --spec 2 parte senza). Tiene circa 17 GB di esperti bloccati in RAM. reasoning_effort non compare nel codice di Strata: il medium del banco è ignorato e il template usa il suo predefinito, high (deduzione). Misurato il 2026-12-22: lettura circa 1736 token/s, uscita 81, VRAM 7193 MiB. Offline: scripts/mercoledi.sh. Spegnere con strata launch --stop. |
 | inkling2mini | 2026-12-22T00-58-32 | 9/13 | 5/9 | 4/4 | 21,8 | 2,95 | 424,1 | 8892 | 85,541 | 6,5801 | 4,3 | 483 (4587) | sì | 3 | La CPU lavora (esperti di 22 layer su 24 in RAM) e la sua energia non è misurata. Il riposo è misurato con il modello già caricato. Ragionamento in reasoning_content. Fino al 2026-12-21 avviato con `llama serve` (build b12607); dalla b13578 `llama serve` fa da router con un servizio in background, quindi si usa llama-server con --alias. Dal 2026-12-21 sera: -c 32768 -ub 2048 e op offload acceso (prima -c 16384 -ub 256 --no-op-offload): lettura del prompt lungo da 64 a circa 470 token/s, uscita uguale, VRAM circa 7,0 GB su 8 (note/hardware.md). Le misure precedenti non sono alla pari. |
 | gemma4:e4b | 2026-12-22T00-53-58 | 4/13 | 3/9 | 1/4 | 153,1 | 0,22 | 17,1 | 2520 | 13,394 | 1,0303 | 3,4 | 4301 (4143) | sì | 0 | Ollama: reasoning_effort accende il ragionamento (con "none" lo spegne); non è verificato che medium sia diverso da low o high per questo modello. |
 
@@ -40,6 +41,7 @@ temperature 0, max_tokens 32768, reasoning_effort medium; 13 esercizi (04-conta-
 
 | Modello | Codice | 04 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | Non codice | 15 | 16 | 17 | 18 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| strata-qwen4-35b-a3b | 7/9 | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | 3/4 | ✓ | ✓ | ✓ | ✗ |
 | inkling2mini | 5/9 | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | 4/4 | ✓ | ✓ | ✓ | ✓ |
 | gemma4:e4b | 3/9 | ✓ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | 1/4 | ✗ | ✓ | ✗ | ✗ |
 | deepseek-v4.1-flash | 7/9 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | 4/4 | ✓ | ✓ | ✓ | ✓ |
