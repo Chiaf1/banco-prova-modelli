@@ -2,7 +2,8 @@
 # Un lancio solo di Pi con Qwen4 sul compito "terminale leggibile": controlla, lancia, verifica, scrive il resoconto.
 # Pi lavora nel recinto (chiuso.sh), senza rete e senza interfaccia (pi-strata.sh). Nessun nuovo tentativo.
 # Scrive solo in log/evocazione-<data>/ (fuori da git) e, tramite Pi, nel clone. Non cancella niente.
-# Uso: scripts/evocazione.sh [--max 60m] [--clone <cartella>] [--compito "<testo>"]
+# Uso: scripts/evocazione.sh [--max 60m] [--clone <cartella>] [--base <commit>] [--ramo <branch>] [--compito "<testo>"]
+#      --base è il commit di partenza, da cui vengono anche test, Makefile e hook della verifica; --ramo il branch di Pi.
 #      --max accetta i formati di `timeout` (90s, 60m, 2h) e comprende l'avvio di Strata.
 # Uscita: 0 RIUSCITA, 1 NON RIUSCITA, 2 INCONCLUSIVA, 3 Pi non è partito.
 set -u
@@ -23,12 +24,17 @@ while [ $# -gt 0 ]; do
   case $1 in
     --max) MAX=$2 ;;
     --clone) CLONE=$2 ;;
+    --base) BASE=$2 ;;
+    --ramo) RAMO=$2 ;;
     --compito) COMPITO=$2 ;;
     *) echo "parametro sconosciuto: $1" >&2; exit 3 ;;
   esac
   shift 2
 done
 [[ $MAX =~ ^[1-9][0-9]*[smh]$ ]] || { echo "--max vuole un numero con s, m o h, per esempio 60m" >&2; exit 3; }
+# Un commit scritto per esteso o abbreviato, mai un branch o HEAD: si sposterebbero con i commit di Pi.
+[[ $BASE =~ ^[0-9a-f]{7,40}$ ]] || { echo "--base vuole l'hash di un commit, per esempio 0589bfa" >&2; exit 3; }
+git check-ref-format --branch "$RAMO" >/dev/null 2>&1 || { echo "--ramo non è un nome di branch valido: '$RAMO'" >&2; exit 3; }
 CLONE=$(cd "$CLONE" && pwd -P) || exit 3
 cd "$(dirname "$0")/.." || exit 3
 

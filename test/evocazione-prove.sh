@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prove di scripts/evocazione.sh su copie nuove in una cartella temporanea (TMPDIR), mai sul clone vero di Pi.
 # Strata è quello vero; il Pi finto si mette davanti nel PATH, il recinto finto nella copia del banco.
-# Non cancella niente: le cartelle restano. Uso: test/evocazione-prove.sh <a|b|c|c-avvio|d|e|ctrl-c>
+# Non cancella niente: le cartelle restano. Uso: test/evocazione-prove.sh <a|b|c|c-avvio|d|e|ctrl-c> [<clone> <ramo> <base>]
+#   Con clone, ramo e base prova anche --ramo e --base; senza, i valori predefiniti di evocazione.sh.
 #   a        Pi non fa niente                      → NON RIUSCITA
 #   b        Pi modifica il test                   → NON RIUSCITA, con il file indicato
 #   c        Pi non finisce mai e ignora TERM      → fermato, niente acceso
@@ -11,11 +12,15 @@
 #   ctrl-c   Ctrl+C in un terminale vero (tmux)    → INCONCLUSIVA, niente acceso
 set -eu
 caso=${1:?uso: test/evocazione-prove.sh <a|b|c|c-avvio|d|e|ctrl-c>}
+ORIGINE=${2:-$HOME/Generale/Projects/chat-transcript-local-pi}
+RAMO=${3:-percentuale}
+PARTENZA=()
+[ $# -lt 4 ] || PARTENZA=(--ramo "$3" --base "$4")
 cd "$(dirname "$0")/.."
 T=$(mktemp -d "${TMPDIR:-/tmp}/evocazione-$caso-XXXX")
 mkdir -p "$T/banco" "$T/finto/bin" "$T/finto/lib/node_modules/pi"
 cp -r scripts bench "$T/banco/"
-git clone -q --no-local -b percentuale "$HOME/Generale/Projects/chat-transcript-local-pi" "$T/clone"
+git clone -q --no-local -b "$RAMO" "$ORIGINE" "$T/clone"
 git -C "$T/clone" remote remove origin
 git -C "$T/clone" config core.hooksPath hooks
 
@@ -28,7 +33,7 @@ finto() {
   export PATH="$T/finto/bin:$PATH"
 }
 infinito() { finto <<< 'trap "" TERM INT; setsid sleep 98765 & while :; do sleep 1; done'; }
-lancia() { "$T/banco/scripts/evocazione.sh" --clone "$T/clone" "$@" || echo "uscita: $?"; }
+lancia() { "$T/banco/scripts/evocazione.sh" --clone "$T/clone" "${PARTENZA[@]}" "$@" || echo "uscita: $?"; }
 resti() { echo "processi rimasti: $(pgrep -af '/strata/|llama-server|sleep 98765' || echo nessuno)"; }
 
 case $caso in
