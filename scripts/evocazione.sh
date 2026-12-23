@@ -36,6 +36,7 @@ DATA=$(date +%Y-%m-%dT%H-%M-%S)
 DIR=$PWD/log/evocazione-$DATA
 V=$DIR/verifica
 mkdir -p "$DIR" "$PROVA"
+printf 'pid=%s\nmax=%s\nclone=%s\nbase=%s\n' $$ "$MAX" "$CLONE" "$BASE" > "$DIR/avvio.txt" # lo legge segui.sh
 
 dico() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
 non_parte() { dico "Pi NON è partito: $*"; exit 3; }
@@ -77,7 +78,8 @@ ferma() {
   [ -z "$T" ] || kill -TERM "$T" 2>/dev/null
 }
 trap ferma INT TERM HUP
-dico "Pi parte, tempo massimo $MAX. Per seguirlo: tail -f $DIR/pi.jsonl"
+dico "Pi parte, tempo massimo $MAX. Per seguirlo, in un altro terminale:"
+echo "  $PWD/scripts/segui.sh $DATA"
 inizio=$SECONDS
 PI_CHIUSO=1 PI_NOME=$DIR/pi timeout --kill-after=60s "$MAX" scripts/pi-strata.sh "$CLONE" "$COMPITO" </dev/null 2>> "$DIR/pi.log" &
 T=$!

@@ -102,6 +102,14 @@ Scrive solo in `log/` e, tramite Pi, nel clone nuovo `chat-transcript-local-pi-3
 ~/Generale/Projects/banco-prova-modelli/scripts/evocazione.sh --clone ~/Generale/Projects/chat-transcript-local-pi-3
 ```
 
+Per seguirlo, in un altro terminale (sola lettura, Ctrl+C chiude solo la schermata; senza nome prende l'ultima evocazione, anche finita):
+
+```sh
+~/Generale/Projects/banco-prova-modelli/scripts/segui.sh
+```
+
+Mostra stato, tempo, contesto usato, ultime 10 mosse, ragionamento in corso, file cambiati, commit e ultimi make lanciati da Pi. Il segno `~` è una stima, in attesa del conteggio di Strata. Provato il 23 dicembre sul log del secondo lancio, su una copia troncata a metà riga e su Pi vero con un compito minimo.
+
 I cloni e i log dei primi due lanci restano come sono. Per prendere il lavoro, più sotto, il clone è `../chat-transcript-local-pi-3`. Durante il lancio conviene tenere chiuse le app che usano la GPU: il margine di VRAM è piccolo (vedi sotto).
 
 ## Secondo lancio, 23 dicembre 10:07: NON RIUSCITA
