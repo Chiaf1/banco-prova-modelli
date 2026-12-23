@@ -94,6 +94,29 @@ Preparato il 22 dicembre 2026. Domanda: Pi con Qwen4 chiude un compito vero, pic
 - **Dove lavora:** il clone `~/Generale/Projects/chat-transcript-local-pi`, branch `percentuale`, hook attivi, nessun remote (da lì non si può fare push). Punto di partenza: commit `0589bfa`.
 - **Cosa può toccare:** `scripts/chiuso.sh` usa bwrap e lascia in scrittura sul disco solo quel clone. `/tmp` e la home sono finte, in memoria. Pi non vede le altre repo né le chiavi.
 
+## Quarto lancio: le correzioni, il comando
+
+Preparato il 23 dicembre 2026, non ancora lanciato. Un tentativo solo: se non riesce, corregge Claude. Prima di partire: nessun motore acceso, app che usano la GPU chiuse.
+
+```sh
+~/Generale/Projects/banco-prova-modelli/scripts/evocazione.sh \
+  --clone ~/Generale/Projects/chat-transcript-local-pi-4 \
+  --ramo pi-percentuale \
+  --base a01aae3 \
+  --compito "Leggi AGENTS.md, COMPITO-percentuale.md e COMPITO-correzioni.md, poi fai il compito di COMPITO-correzioni.md. Lancia make check e make check-progress finché passano tutti e due. Alla fine rileggi COMPITO-percentuale.md riga per riga, documentazione compresa, e scrivi per ogni riga se è vera. Fai commit piccoli, solo quando make check passa. Non toccare test, Makefile e hook."
+```
+
+Per seguirlo, in un altro terminale: `~/Generale/Projects/banco-prova-modelli/scripts/segui.sh`.
+
+- **Clone:** `chat-transcript-local-pi-4`, branch `pi-percentuale` a `a01aae3`, hook attivo, nessun remote. Contiene il lavoro del terzo lancio.
+- **Compito:** `COMPITO-correzioni.md` nella repo, cinque problemi con il modo di riprodurli. File permessi: gli stessi tre.
+- **Partenza:** `make check` passa, `make check-progress` ha 12 `FAIL`, tutti sui casi nuovi. Il test può diventare verde, anche nel recinto.
+- **Regola cambiata:** 100% compare solo quando whisper è finito bene. Prima il test lo voleva mentre whisper girava ancora, e un errore subito dopo lo avrebbe smentito.
+- **`--base` e `--ramo`:** nuovi in `evocazione.sh`; senza, valgono `0589bfa` e `percentuale`. La verifica prende test, Makefile e hook da `--base`.
+- **`git commit -a`:** da `08d9099` funziona anche con l'hook, quindi il divieto non è più nel compito.
+
+**Lezione del terzo lancio:** quello che è scritto solo nel compito, e non nel test, può mancare anche con esito RIUSCITA. È successo con la documentazione e con "quando lo script finisce, niente resta acceso" dopo Ctrl+C. Prima di lanciare: una tabella con ogni riga del compito e il caso che la controlla. Le righe senza caso si guardano a mano prima di fidarsi dell'esito.
+
 ## Terzo lancio: il comando
 
 Scrive solo in `log/` e, tramite Pi, nel clone nuovo `chat-transcript-local-pi-3` (branch `percentuale` a `0589bfa`, hook attivi, nessun remote).
