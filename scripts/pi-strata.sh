@@ -11,6 +11,7 @@ cd "$(dirname "$0")/.."
 MODELLO=strata-qwen4-35b-a3b
 PORTA=8081
 PI_MODELLO=strata/qwen4-35b-a3b-ud-iq4_xs
+PI_CONTESTO=128k   # solo per Pi (il banco resta a 32k); deve combaciare con contextWindow in ~/.pi/agent/models.json
 
 [ $# -ge 1 ] && [ $# -le 2 ] && [ -d "$1" ] || { echo 'uso: scripts/pi-strata.sh <cartella> ["<compito>"]'; exit 2; }
 CARTELLA=$(cd "$1" && pwd)
@@ -53,6 +54,8 @@ scrivi "pi-strata.sh in $CARTELLA, log in $LOG, comando: ${PI_CMD[*]}"
 if curl -s -m 5 -o /dev/null https://pi.dev; then scrivi "! internet raggiungibile: la prova senza rete non vale"; else scrivi "internet: non raggiungibile (atteso)"; fi
 
 avvio=$(node -e "process.stdout.write(require('./bench/modelli.json').modelli['$MODELLO'].avvio)") || exit 1
+[[ $avvio == *"--context 32k"* ]] || { scrivi "in modelli.json non trovo --context 32k da sostituire: $avvio"; exit 1; }
+avvio=${avvio/--context 32k/--context $PI_CONTESTO --kv int8}
 read -ra cmd <<< "${avvio//\~\//$HOME/}"
 scrivi "avvio: ${cmd[*]}"
 ACCESO=1

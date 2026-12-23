@@ -22,7 +22,7 @@ Preparato il 22 dicembre 2026. Domanda: un agente di coding (Pi) con Qwen4-35B-A
           "id": "qwen4-35b-a3b-ud-iq4_xs",
           "name": "Qwen4-35B-A3B UD-IQ4_XS su Strata",
           "reasoning": true,
-          "contextWindow": 32768,
+          "contextWindow": 131072,
           "maxTokens": 16384,
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
         }
@@ -32,23 +32,23 @@ Preparato il 22 dicembre 2026. Domanda: un agente di coding (Pi) con Qwen4-35B-A
 }
 ```
 
-- Compressione in `~/.pi/agent/settings.json` (fuori dalla repo, dal 23 dicembre; il perché è nel lavoro 2, "Primo lancio"):
+- Compressione in `~/.pi/agent/settings.json` (fuori dalla repo; il perché è nel lavoro 2, "Secondo lancio"):
 
 ```json
 {
   "compaction": {
     "modelOverrides": {
-      "strata/qwen4-35b-a3b-ud-iq4_xs": { "reserveTokens": 8192, "keepRecentTokens": 8000 }
+      "strata/qwen4-35b-a3b-ud-iq4_xs": { "reserveTokens": 16384, "keepRecentTokens": 20000 }
     }
   }
 }
 ```
 
-Campi di `models.json` da [`docs/models-configuration.md`](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/models-configuration.md). La chiave è finta: Strata con `--access local` non la chiede. Controllo: `pi --offline --list-models strata` mostra il modello con contesto 32.8K.
+Campi di `models.json` da [`docs/models-configuration.md`](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/models-configuration.md). La chiave è finta: Strata con `--access local` non la chiede. Controllo: `pi --offline --list-models strata` mostra il modello con contesto 131.1K (32.8K fino al secondo lancio).
 
 **Rete all'avvio.** Pi chiede a `pi.dev` l'ultima versione e il catalogo dei modelli; `--offline` (uguale a `PI_OFFLINE=1`) spegne tutti e due ([`docs/cli.md`](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/cli.md), riga 245; `docs/environment-variables.md`, riga 84). Nei documenti non c'è una voce sulla telemetria; nella prova dentro `unshare -rn` il log non ha errori di rete.
 
-**Ragionamento.** Pi manda il livello di thinking come `reasoning_effort`; Strata lo ignora e Qwen4 ragiona a `high`, il predefinito del template ([qwen4-prova.md](qwen4-prova.md)).
+**Ragionamento.** Pi manda il livello di thinking come `reasoning_effort`; Strata trasforma `medium` in `high`, quindi Qwen4 ragiona a `high`. `low` invece funziona ([qwen4-prova.md](qwen4-prova.md)).
 
 ## Comando di avvio
 
@@ -94,15 +94,41 @@ Preparato il 22 dicembre 2026. Domanda: Pi con Qwen4 chiude un compito vero, pic
 - **Dove lavora:** il clone `~/Generale/Projects/chat-transcript-local-pi`, branch `percentuale`, hook attivi, nessun remote (da lì non si può fare push). Punto di partenza: commit `0589bfa`.
 - **Cosa può toccare:** `scripts/chiuso.sh` usa bwrap e lascia in scrittura sul disco solo quel clone. `/tmp` e la home sono finte, in memoria. Pi non vede le altre repo né le chiavi.
 
-## Secondo lancio: il comando
+## Terzo lancio: il comando
 
-Scrive solo in `log/` e, tramite Pi, nel clone nuovo `chat-transcript-local-pi-2` (branch `percentuale` a `0589bfa`, hook attivi, nessun remote).
+Scrive solo in `log/` e, tramite Pi, nel clone nuovo `chat-transcript-local-pi-3` (branch `percentuale` a `0589bfa`, hook attivi, nessun remote).
 
 ```sh
-~/Generale/Projects/banco-prova-modelli/scripts/evocazione.sh --clone ~/Generale/Projects/chat-transcript-local-pi-2
+~/Generale/Projects/banco-prova-modelli/scripts/evocazione.sh --clone ~/Generale/Projects/chat-transcript-local-pi-3
 ```
 
-Il clone e i log del primo lancio restano come sono. Per prendere il lavoro, più sotto, il clone è `../chat-transcript-local-pi-2`.
+I cloni e i log dei primi due lanci restano come sono. Per prendere il lavoro, più sotto, il clone è `../chat-transcript-local-pi-3`. Durante il lancio conviene tenere chiuse le app che usano la GPU: il margine di VRAM è piccolo (vedi sotto).
+
+## Secondo lancio, 23 dicembre 10:07: NON RIUSCITA
+
+Log: `log/evocazione-2026-12-23T10-07-41/`. 2001 s di Pi, 45 chiamate (13 read, 32 bash), 13 compressioni, zero commit, ultima risposta `length` con un token solo.
+
+- **Dove sono finiti i 175537 token in uscita:** 100286 (57%) nei riassunti di compressione, 72006 (41%) nel ragionamento, 3245 (2%) in chiamate e testo.
+- **Non ha mai modificato un file:** nessun edit, nessun write, nessun bash che scriva nel clone. Non sono sparite modifiche: non ce ne sono state.
+- **Mosse prima di ogni compressione:** 13, 7, 1, 3, 2, 3, 3, 2, 1, 2, 4, 1, 1; dopo l'ultima, 2.
+- **Riassunti sempre più lunghi:** da 2533 a 12963 token. Dopo la compressione restavano 11-22 mila token su una soglia di 24576: spazio per una lettura e un ragionamento, poi si ricominciava.
+- **Riletture:** pezzi di `test-progress.sh` 27 volte, `transcribe.sh` 8. Nel ragionamento tornano gli stessi due temi (posizione del cursore, larghezza del terminale) in quasi tutti i blocchi.
+
+La compressione corretta dopo il primo lancio scendeva sotto la soglia, ma 32k non bastano per questo compito.
+
+**Contesto misurato** (Strata senza rete, K/V int8, un avvio alla volta, prompt pieno oltre la metà, 1200 token in uscita, `temperature` 0):
+
+| Contesto | Prompt | Lettura, token/s | Uscita, token/s | VRAM libera: minimo in lettura / in scrittura | RAM disponibile, minimo |
+|---|---|---|---|---|---|
+| 32k | 16862 | 1838 | 77,3 | 251 / 597 MiB | 7,0 GB |
+| 64k | 36724 | 1973 | 74,8 | 178 / 586 MiB | 5,0 GB |
+| 128k | 70495 | 1956 | 71,5 | 188 / 768 MiB | 5,2 GB |
+
+La regola era: il più grande con almeno 300 MiB di VRAM, 2 GB di RAM e 50 token/s. Presa sul minimo, la VRAM la boccia per tutti e tre, 32k compreso, che pure ha retto 33 minuti. A 128k il minimo è durato 4 s, poi 368 MiB per il resto della lettura. Daniele ha scelto 128k accettando il picco. Nella prova qui sotto i picchi sono stati più lunghi: 193 MiB per 8 s e 203 per 4 s, senza errori.
+
+**Cosa è cambiato, solo il contesto:** `PI_CONTESTO=128k` in `pi-strata.sh`, `contextWindow` 131072, compressione a 16384 / 20000 (soglia a 114688 token). Il banco dei 13 esercizi resta a 32k in `modelli.json`; ragionamento `high` e compito sono gli stessi.
+
+**Prova, 23 dicembre 10:57** (`log/prova-contesto-2026-12-23T10-57-45/`): nel recinto e senza rete Pi legge 13 file, arriva a 51960 token di contesto, scrive `RIASSUNTO.md` e chiude con `stop` in 64 s, zero compressioni.
 
 ## Primo lancio, 23 dicembre 09:30: NON RIUSCITA
 
@@ -122,7 +148,7 @@ Log: `log/evocazione-2026-12-23T09-30-18/`. Pi si è fermato da solo dopo 201 s,
 - La soglia era superata già al quinto turno (17766 token), ma la prima compressione è arrivata due turni dopo: finché i messaggi stanno nei 20000 da conservare non c'è niente da riassumere, e Pi rinuncia senza scriverlo nel log (`prepareCompaction` e `_runAutoCompaction` nel codice installato).
 - Pi limita la risposta allo spazio rimasto meno 4096 token di margine: all'ultimo turno restavano 355 token. Ha scartato la risposta tagliata per riprovare, ma di nuovo non c'era niente da comprimere, e ha chiuso con codice 0 (deduzione dal codice e dall'evento `context_edit` nel log).
 
-**Cosa è cambiato, solo questo:** `reserveTokens` 8192 e `keepRecentTokens` 8000 per il solo modello di Strata; `chiuso.sh` monta `settings.json` in sola lettura. La soglia sale a 24576. Modello, contesto, ragionamento e compito sono gli stessi.
+**Cosa è cambiato per il secondo lancio, solo questo:** `reserveTokens` 8192 e `keepRecentTokens` 8000 per il solo modello di Strata; `chiuso.sh` monta `settings.json` in sola lettura. La soglia sale a 24576. Modello, contesto, ragionamento e compito sono gli stessi.
 
 **Prova, 23 dicembre 10:02** (`log/prova-compressione-2026-12-23T10-02-23/`): in un clone a parte, nel recinto e senza rete, Pi legge 14 file uno alla volta e scrive un riassunto. Una compressione dopo il dodicesimo file, 25712 → 11535 token stimati; al turno dopo Strata ne conta 14345, sotto la soglia. Pi legge gli ultimi due file, scrive `RIASSUNTO.md` con 14 righe e chiude con `stop`, in 88 s.
 
@@ -154,7 +180,7 @@ Se scrive `Pi NON è partito`, la riga dice perché e Strata non è stato acceso
 - **Token in entrata:** somma di tutte le risposte, cache compresa. Ogni turno rilegge il contesto, quindi il totale supera di molto i 32k.
 - **Chiamate con errore:** un make rosso conta come errore. Per questo c'è scritto quante contengono un make: le altre sono errori di Pi.
 - **Make lanciati da Pi:** non comprendono il `make check` che l'hook fa a ogni commit.
-- **Compressioni:** se sono più di 0, il compito era grande per 32k di contesto. Conteggio ricontrollato con jq sui log del 23 dicembre: 2 nel primo lancio, 1 nella prova.
+- **Compressioni:** se sono più di 0, il compito era grande per il contesto. Conteggio ricontrollato con jq sui log del 23 dicembre: 2 nel primo lancio, 1 nella prova; 13 nel secondo.
 - **`non disponibile`:** il dato non c'è nel log. Non è mai una stima.
 - **Quanti controlli restano rossi:** `grep -c '^FAIL' log/evocazione-<data>/make-check-progress.txt`. Si parte da 13.
 
