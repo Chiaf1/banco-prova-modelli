@@ -94,6 +94,38 @@ Preparato il 22 dicembre 2026. Domanda: Pi con Qwen4 chiude un compito vero, pic
 - **Dove lavora:** il clone `~/Generale/Projects/chat-transcript-local-pi`, branch `percentuale`, hook attivi, nessun remote (da lì non si può fare push). Punto di partenza: commit `0589bfa`.
 - **Cosa può toccare:** `scripts/chiuso.sh` usa bwrap e lascia in scrittura sul disco solo quel clone. `/tmp` e la home sono finte, in memoria. Pi non vede le altre repo né le chiavi.
 
+## Quarto lancio, 23 dicembre 13:23: RIUSCITA, confermata dalla revisione
+
+Log: `log/evocazione-2026-12-23T13-23-09/`. Cinque commit, da `11c4a03` a `4c14060`, portati in `pi-percentuale` con un fast-forward. CI verde.
+
+| Misura | Terzo, 11:05 (funzione da zero) | Quarto, 13:23 (correzioni) |
+|---|---|---|
+| Tempo di Pi | 1478 s | 670 s |
+| Token in entrata (dalla cache) | 1764069 (1598207) | 1705601 (1653290) |
+| Token in uscita | 107422 | 45496 |
+| Chiamate (con errore) | 40 (1) | 42 (1) |
+| `make check` / `make check-progress` lanciati | 4 / 5 | 8 / 5 |
+| Compressioni | 1 | 0 |
+| Commit | 1 | 5 |
+| Problemi trovati dalla revisione | 5, uno bloccante | 4 minori |
+
+Stesso modello, contesto e ragionamento. I compiti sono diversi: il quarto era più piccolo e con un caso di test per ogni problema, quindi i tempi non misurano un miglioramento di Pi.
+
+**Verifica a mano.** In `verifica/`, nel recinto e senza rete: `make check` passa, `make check-progress` 94 ok e 0 FAIL. Test, Makefile e hook identici a `a01aae3`.
+
+**I cinque problemi**, riprovati fuori dal recinto con programmi finti: tutti risolti. Dopo Ctrl+C su ognuna delle due tracce il codice è 130 e nessun processo resta vivo.
+
+**I due punti scoperti dal test:** nessuna dipendenza nuova; commit piccoli, uno per problema più una rifinitura di Ctrl+C.
+
+**Restano, nessuno corretto:**
+
+- Se whisper saltasse un pezzo e uscisse con 0, lo script aspetterebbe per sempre (riprodotto con un programma finto). È nuovo del quarto lancio. whisper.cpp v1.9.6 in quel caso esce con 11 (`cli.cpp`, righe 1184 e 1376-1380), quindi oggi non capita; da ricontrollare se si cambia versione.
+- `kill` sullo script lascia vivo il processo che ridisegna le righe (riprodotto). Ctrl+C e la finestra chiusa invece fermano tutto.
+- Se un nuovo lancio fallisce, resta la trascrizione di quello prima, mentre il README dice che non ce n'è una (riprodotto).
+- PROCEDURE.md: in caso di errore `measure-<model>.log` contiene anche le ultime righe del log di whisper, non solo i messaggi; e la prova senza rete con lo stesso SHA256 è della versione precedente.
+
+Manca la prova su una registrazione vera, che fa Daniele.
+
 ## Quarto lancio: le correzioni, il comando
 
 Preparato il 23 dicembre 2026, non ancora lanciato. Un tentativo solo: se non riesce, corregge Claude. Prima di partire: nessun motore acceso, app che usano la GPU chiuse.
