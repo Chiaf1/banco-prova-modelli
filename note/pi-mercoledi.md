@@ -94,13 +94,16 @@ Preparato il 22 dicembre 2026. Domanda: Pi con Qwen4 chiude un compito vero, pic
 - **Dove lavora:** il clone `~/Generale/Projects/chat-transcript-local-pi`, branch `percentuale`, hook attivi, nessun remote (da lì non si può fare push). Punto di partenza: commit `0589bfa`.
 - **Cosa può toccare:** `scripts/chiuso.sh` usa bwrap e lascia in scrittura sul disco solo quel clone. `/tmp` e la home sono finte, in memoria. Pi non vede le altre repo né le chiavi.
 
-## Prova vera e PR, 23 dicembre
+## Esito finale, 23 dicembre
+
+**Pi con Qwen4 locale ha chiuso il compito vero, ma non da solo:** quattro lanci, i primi due falliti per il contesto a 32k, il terzo con i test verdi e cinque problemi, il quarto con i cinque corretti. In mezzo sono serviti test nuovi e due revisioni; le ultime correzioni le ha scritte Claude. La PR è unita in `main`, con la CI verde.
 
 - **Prova vera** (Daniele, script a `4c14060`): 717 pezzi, percentuale giusta, trascrizione identica a quella dello script vecchio.
-- **Seconda riga cambiata dopo la prova:** ora è la riga del transcript, `[01:33:22] Others: frase`, scritta da `merge -last`. Il lettore di JSON in awk scritto da Pi non c'è più. Questa versione è provata solo con programmi finti.
+- **Seconda riga cambiata dopo la prova:** ora è la riga del transcript, `[01:33:22] Others: frase`, scritta da `merge -last`. Il lettore di JSON in awk scritto da Pi non c'è più. Daniele l'ha provata dal vivo, Ctrl+C compreso: va bene.
 - **Corretto da Claude:** attesa infinita se whisper salta un pezzo (fuori dal terminale la frase mancava senza avviso), `kill` e finestra chiusa, documentazione. `make check-progress` ora gira anche nella CI: 130 controlli.
 - **I due compiti** sono in `note/COMPITO-percentuale.md` e `note/COMPITO-correzioni.md`: nella repo non ci sono più.
-- **PR:** https://github.com/Chiaf1/chat-transcript-local/pull/1, aperta, non unita.
+- **PR:** https://github.com/Chiaf1/chat-transcript-local/pull/1, unita il 23 dicembre (`992fa12`).
+- **Resta aperta:** https://github.com/Chiaf1/chat-transcript-local/issues/2, all'avvio lo script non mostra niente mentre taglia i pezzi, circa un minuto con 717.
 
 ## Quarto lancio, 23 dicembre 13:23: RIUSCITA, confermata dalla revisione
 
