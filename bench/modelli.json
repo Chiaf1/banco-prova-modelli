@@ -71,7 +71,7 @@
       "id": "qwen4-35b-a3b-ud-iq4_xs",
       "contesto": 32768,
       "avvio": "strata launch --model-path ~/models/qwen4-35b-a3b --family qwen4-35b-a3b --model UD-IQ4_XS --context 32k --vision off --access local --port 8081 --yes --no-tui",
-      "note": "Strata 0.2.36, motore q4_lite 0.1.89 (cuda13), stesso file di qwen4-35b-a3b. Al primo avvio scrive 19 GB in ~/models/qwen4-35b-a3b/prepared e 782 MB in ~/packs; niente download del modello né del livello MTP (la bozza --spec 2 parte senza). Tiene circa 17 GB di esperti bloccati in RAM. reasoning_effort non compare nel codice di Strata: il medium del banco è ignorato e il template usa il suo predefinito, high (deduzione). Misurato il 2026-12-22: lettura circa 1736 token/s, uscita 81, VRAM 7193 MiB. Offline: scripts/mercoledi.sh. Spegnere con strata launch --stop."
+      "note": "Strata 0.2.36, motore q4_lite 0.1.89 (cuda13), stesso file di qwen4-35b-a3b. Al primo avvio scrive 19 GB in ~/models/qwen4-35b-a3b/prepared e 782 MB in ~/packs; niente download del modello né del livello MTP (la bozza --spec 2 parte senza). Tiene circa 17 GB di esperti bloccati in RAM. reasoning_effort: Strata trasforma il medium del banco in high, quindi qui Qwen4 ragiona a high; low funziona e accorcia il ragionamento (note/qwen4-prova.md). Misurato il 2026-12-22: lettura circa 1736 token/s, uscita 81, VRAM 7193 MiB. Offline: scripts/mercoledi.sh. Spegnere con strata launch --stop."
     },
     "gemini-3.5-flash-lite": {
       "tipo": "api",
