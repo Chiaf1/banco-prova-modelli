@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lancia un comando in bwrap (niente sudo): sul disco può scrivere solo in <cartella>.
 # Anche /tmp e la home sono scrivibili, ma stanno in memoria e spariscono alla fine.
-# Della home vera si vede solo questo, in sola lettura: Node con Pi, models.json, .gitconfig e la
+# Della home vera si vede solo questo, in sola lettura: Node con Pi, models.json, settings.json, .gitconfig e la
 # config di chat-transcript-local (make check vuole la lista privata dei nomi).
 # Le variabili d'ambiente, chiavi API comprese, non passano.
 # Le sessioni di Pi restano in <cartella>/.git/pi-sessions: git status non le mostra.
@@ -19,7 +19,7 @@ args=(
   --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64
   --proc /proc --dev /dev --tmpfs /tmp --tmpfs /run --tmpfs "$HOME"
 )
-for f in "$NODE" "$HOME/.pi/agent/models.json" "$HOME/.gitconfig" "$HOME/.config/chat-transcript-local"; do
+for f in "$NODE" "$HOME/.pi/agent/models.json" "$HOME/.pi/agent/settings.json" "$HOME/.gitconfig" "$HOME/.config/chat-transcript-local"; do
   [ ! -e "$f" ] || args+=(--ro-bind "$f" "$f")
 done
 args+=(
