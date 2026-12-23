@@ -106,6 +106,17 @@ Misura fuori dal banco, stesso metodo di [hardware.md](hardware.md) (prompt lung
 
 Soglie: tutti e due sopra 500 in lettura, quindi Qwen4 entra nel lavoro 2 accanto a gemma. Proposta: Strata, 1,65 volte più veloce in lettura e in uscita; il prezzo è la RAM (restano circa 6 GB) e i 19 GB di file preparati. Il banco con un esercizio (`scripts/mercoledi.sh --prova`, senza rete) torna con la misura: lettura 1708,8, uscita 82,1.
 
-**`reasoning_effort`.** Il template di Qwen4 accetta solo `low`, `high`, `xhigh`, `off`; senza valore usa `high`. llama-server con il `medium` del banco risponde 400 (`reasoning_effort "medium" is not supported by the chat template`): così il banco non gira su llama-server. Strata accetta `medium` e non lo usa (la parola non compare nel suo codice): Qwen4 ragiona a `high` (deduzione).
+**`reasoning_effort`.** Il template di Qwen4 accetta solo `low`, `high`, `xhigh`, `off`; senza valore usa `high`. llama-server con il `medium` del banco risponde 400 (`reasoning_effort "medium" is not supported by the chat template`): così il banco non gira su llama-server. Strata accetta `medium` e lo trasforma in `high` (`serve/qwen4_dialect.py`, tabella `EFFORT`, terminale 0.1.87): Qwen4 ragiona a `high`. Corretto il 23 dicembre: prima qui c'era scritto che Strata ignora il livello.
+
+**`low` funziona.** Il template scrive in testa al prompt `Reasoning effort is set to <livello>.`, quindi `low` cambia il testo mandato al modello (riga 120 di `chat_template.jinja` nel pack). Misura del 23 dicembre, stesso compito minimo (una funzione bash per la mediana), 32k, `temperature` 0,6, due semi a testa:
+
+| Livello | Token in uscita | Di cui ragionamento |
+|---|---|---|
+| nessuno | 1761 / 1517 | 1258 / 1048 |
+| `high` | 1762 / 1060 | 1357 / 678 |
+| `medium` (= `high`) | 1628 / 2055 | 1216 / 1559 |
+| `low` | 1262 / 377 | 726 / 45 |
+
+In media 820 token con `low` contro 1631 con `high` (le sei misure delle prime tre righe): circa la metà. Sono due campioni e il codice prodotto non è stato controllato, quindi dà solo l'ordine di grandezza. Non adottato: il terzo lancio di Pi resta a `high`.
 
 **Chat template.** Ufficiale: `tokenizer-compat/chat_template.jinja` al commit `c93e56b8` (il `tokenizer_config.json` principale non ha più la chiave `chat_template`). llama-server e Strata caricano lo stesso template, quello di Unsloth. Unica differenza con l'ufficiale, a parte i fine riga (CRLF nell'ufficiale): nei turni passati dell'assistente `<think>` sta dentro il blocco `{% generation %}` invece che fuori. Il testo prodotto è lo stesso; cambia solo la maschera dei token per l'addestramento, che un server non usa (deduzione).
